@@ -21,7 +21,7 @@ async function api(action,payload={}){
  let r;
  try{const res=await fetch(GOOGLE_SCRIPT_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,payload})});r=await res.json()}
  catch(e){if(action.indexOf('get')!==0)throw new Error('Could not reach the server. Check your internet, then check whether the change was saved before retrying.');r=await jsonp(action,payload)}
- if(r&&r.error==='LOGIN_REQUIRED'){S.token='';ss.del('tok');ss.del('usr');showLogin();throw new Error('Please log in again.')}
+ if(r&&r.error==='LOGIN_REQUIRED'){if(S.token){S.token='';ss.del('tok');ss.del('usr');showLogin()}throw new Error('Please log in again.')}
  if(!r||!r.success)throw new Error((r&&r.error)||'Request failed.');
  return r.data}
 function jsonp(action,payload){return new Promise((ok,no)=>{
@@ -67,12 +67,19 @@ function acctForm(){if(!S.user)return;modal('<h3>My account</h3><p>'+esc(S.user.
 function chgPw(e){e.preventDefault();run(e.submitter,async()=>{await api('changePassword',{oldPassword:e.target.o.value,newPassword:e.target.n.value});closeModal();toast('Password changed','ok')})}
 async function start(){
  S.view='dashboard';renderNav();renderUsr();
- try{S.settings=await api('getSettings')}catch(e){if(e.message!=='Please log in again.')$('#app').innerHTML='<div class="card"><h3>Cannot connect to the backend</h3><p>'+esc(e.message)+'</p></div>';return}
+ /* SPEED: settings and the three lists are requested together; the sales figures, due-cheque badge and invoice badge load in the background after the screen is already showing. */
+ const pS=api('getSettings'),pL=Promise.all([api('getProducts'),api('getCategories'),api('getCustomers')]);pL.catch(()=>{});
+ try{S.settings=await pS}catch(e){if(e.message!=='Please log in again.')$('#app').innerHTML='<div class="card"><h3>Cannot connect to the backend</h3><p>'+esc(e.message)+'</p></div>';return}
  applyBrand();
  if(!S.settings.businessName&&isAdmin()){S.view='settings';render();toast('Welcome! Enter your business details and save to begin.');return}
- try{await loadAll()}catch(e){toast(e.message,'err')}
- updDue();if(isAdmin())updInv();render()}
-async function loadAll(){const r=await Promise.all([api('getProducts'),api('getCategories'),api('getCustomers')]);S.products=r[0];S.categories=r[1];S.customers=r[2];S.phist={};lowBadge();await loadPSales();await loadCSales()}
+ try{const r=await pL;S.products=r[0];S.categories=r[1];S.customers=r[2];S.phist={};lowBadge()}catch(e){toast(e.message,'err')}
+ render();
+ loadPSales();loadCSales();updDue();if(isAdmin())updInv()}
+async function loadLists(){const r=await Promise.all([api('getProducts'),api('getCategories'),api('getCustomers')]);S.products=r[0];S.categories=r[1];S.customers=r[2];S.phist={};lowBadge()}
+/* loadAll reloads the three lists only. Sales figures (best sellers, customer totals) are loaded when a screen needs them. */
+async function loadAll(){await loadLists()}
+/* After a sale, a return or a sale edit only the stock changed, so one call is enough. */
+async function refreshProducts(){S.products=await api('getProducts');S.phist={};lowBadge()}
 function applyBrand(){
  const s=S.settings,col=/^#[0-9a-fA-F]{6}$/.test(s.primaryColor||'')?s.primaryColor:'#71a5d6',h=col.slice(1),R=document.documentElement.style;
  R.setProperty('--p',col);R.setProperty('--pt',(parseInt(h.slice(0,2),16)*.299+parseInt(h.slice(2,4),16)*.587+parseInt(h.slice(4,6),16)*.114)>150?'#10202e':'#fff');

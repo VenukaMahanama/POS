@@ -3,9 +3,11 @@
 const PERIODS=[['30','Last 30 days'],['90','Last 90 days'],['365','Last 12 months'],['all','All time']];
 const PSORTS=[['best','Best selling'],['least','Least selling'],['cat','By category (best selling first)'],['name','Name A–Z'],['nameZ','Name Z–A'],['priceH','Price: high to low'],['priceL','Price: low to high'],['stockL','Stock: low to high'],['stockH','Stock: high to low'],['new','Newest added']];
 const soldQty=id=>((S.psales||{})[id]||{}).qty||0;
-async function loadPSales(per){per=per||S.pper||'90';S.pcache=S.pcache||{};
- if(!S.pcache[per]){const from=per==='all'?'':ymd(new Date(Date.now()-Number(per)*864e5));try{S.pcache[per]=await api('getProductSales',{from})}catch(e){S.pcache[per]={}}}
- S.psales=S.pcache[per]}
+async function loadPSales(per){per=per||S.pper||'90';const pc=S.pcache=S.pcache||{};
+ if(!pc[per]){const from=per==='all'?'':ymd(new Date(Date.now()-Number(per)*864e5));
+  if(!pc['~'+per])pc['~'+per]=api('getProductSales',{from}).then(r=>r,()=>({})).then(r=>{pc[per]=r;delete pc['~'+per];return r});/* one request even if two screens ask at once */
+  await pc['~'+per]}
+ S.psales=pc[per]}
 async function vProducts(){const ad=isAdmin();S.psort=S.psort||'best';S.pper=S.pper||'90';
  const sorts=PSORTS;
  $('#app').innerHTML='<div class="row"><input id="q" placeholder="Search products…" aria-label="Search"><select id="qc" aria-label="Category"><option value="">All categories</option>'+catOpts()+'</select><select id="qs" aria-label="Sort by">'+sorts.map(x=>'<option value="'+x[0]+'">'+x[1]+'</option>').join('')+'</select><select id="qp" aria-label="Sales period">'+PERIODS.map(x=>'<option value="'+x[0]+'">'+x[1]+'</option>').join('')+'</select>'+(ad?'<button class="btn" onclick="prodForm()">+ Add product</button><button class="btn alt" onclick="go(\'stocktake\')">📋 Stock count / adjust</button>':'')+'</div><div style="color:var(--m);font-size:12.5px;margin:8px 2px 0" id="pnote"></div><div id="pl"></div>';

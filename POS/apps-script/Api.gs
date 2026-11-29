@@ -27,7 +27,11 @@ function actions_() { // built on first use, so the order of the .gs files does 
   };
   return ACTIONS_;
 }
+const NO_CACHE_BUMP_ = ['authStatus', 'login', 'logout', 'changePassword']; // these never change the cached sheets
 function handle_(action, payload) {
+  action = String(action || '');
+  const isRead = action.indexOf('get') === 0; // only read-only actions may use the read cache (see Core.gs)
+  let mayWrite = false;
   try {
     if (!Object.prototype.hasOwnProperty.call(actions_(), action)) throw UErr('Unknown action.');
     ensureDb_();
@@ -38,11 +42,16 @@ function handle_(action, payload) {
       if (!CUR_) throw UErr('LOGIN_REQUIRED');
       if (CUR_.role !== 'Admin' && CASHIER_ACTIONS.indexOf(action) < 0) throw UErr('You do not have permission to do that.');
     }
+    READ_CACHE_ON_ = isRead;
+    mayWrite = !isRead && NO_CACHE_BUMP_.indexOf(action) < 0;
     return { success: true, data: actions_()[action](payload) };
   } catch (e) {
     if (e && e.user) return { success: false, error: e.message };
     console.error(e && e.stack || e);
     return { success: false, error: 'Something went wrong. Please try again.' };
+  } finally {
+    READ_CACHE_ON_ = false;
+    if (mayWrite) bumpDbVer_(); // something may have been saved: throw away every cached copy
   }
 }
 function out_(o, cb) {

@@ -22,9 +22,11 @@ function spAdd(b){run(b,async()=>{if(!S.spid)throw new Error('Pick the product f
 function spDel(id){run(null,async()=>{await api('deleteCustomerPrice',{id});toast('Removed','ok');render()})}
 
 /* ---- customers ---- */
-async function loadCSales(per){per=per||S.cper||'90';S.ccache=S.ccache||{};
- if(!S.ccache[per]){const from=per==='all'?'':ymd(new Date(Date.now()-Number(per)*864e5));try{S.ccache[per]=await api('getCustomerSales',{from})}catch(e){S.ccache[per]={}}}
- S.custSales=S.ccache[per]}
+async function loadCSales(per){per=per||S.cper||'90';const cc=S.ccache=S.ccache||{};
+ if(!cc[per]){const from=per==='all'?'':ymd(new Date(Date.now()-Number(per)*864e5));
+  if(!cc['~'+per])cc['~'+per]=api('getCustomerSales',{from}).then(r=>r,()=>({})).then(r=>{cc[per]=r;delete cc['~'+per];return r});
+  await cc['~'+per]}
+ S.custSales=cc[per]}
 const custTotal=id=>((S.custSales||{})[id]||{}).total||0;
 const routeList=()=>[...new Set(S.customers.map(c=>String(c.route||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
 async function vCust(){S.cper=S.cper||'90';S.csort=S.csort||'best';

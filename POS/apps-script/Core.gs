@@ -25,11 +25,16 @@ function setupDatabase() {
 /* ---------- helpers ---------- */
 const SCHEMA_VER = 'r7'; // change this text whenever columns are added, so every sheet is upgraded once, automatically
 function ensureDb_() {
+  // SPEED: the sheet-by-sheet check is slow, so once it passes we remember that for 30 minutes.
+  const cache = CacheService.getScriptCache(), flag = 'dbok_' + SCHEMA_VER;
+  if (cache.get(flag)) return;
   const ss = SpreadsheetApp.getActiveSpreadsheet(), pr = PropertiesService.getScriptProperties();
-  if (Object.keys(SCHEMAS).some(function (n) { return !ss.getSheetByName(n); }) || pr.getProperty('schemaVer') !== SCHEMA_VER) { setupDatabase(); pr.setProperty('schemaVer', SCHEMA_VER); }
+  if (Object.keys(SCHEMAS).some(function (n) { return !ss.getSheetByName(n); }) || pr.getProperty('schemaVer') !== SCHEMA_VER) { setupDatabase(); pr.setProperty('schemaVer', SCHEMA_VER); bumpDbVer_(); }
+  cache.put(flag, '1', 1800);
 }
 function sh_(n) { const s = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(n); if (!s) throw new Error('Missing sheet ' + n); return s; }
-function tz_() { return Session.getScriptTimeZone(); }
+let TZ_ = null; // SPEED: ask Google for the time zone once per request, not once per date cell
+function tz_() { return TZ_ || (TZ_ = Session.getScriptTimeZone()); }
 function now_() { return Utilities.formatDate(new Date(), tz_(), "yyyy-MM-dd'T'HH:mm:ss"); }
 function today_() { return Utilities.formatDate(new Date(), tz_(), 'yyyy-MM-dd'); }
 function uid_(p) { return p + Utilities.getUuid().replace(/-/g, '').slice(0, 12); }
@@ -37,7 +42,68 @@ function r2_(n) { return Math.round((Number(n) || 0) * 100) / 100; }
 function isAct_(x) { return x.active === true || String(x.active).toUpperCase() === 'TRUE'; }
 function pub_(o) { const c = Object.assign({}, o); delete c._row; return c; }
 function UErr(m) { const e = new Error(m); e.user = true; return e; }
+/* ---------- read cache (SPEED) ----------
+   The small, often-read sheets are kept in Google's script cache for a few minutes.
+   - Only read-only requests (actions starting with "get") may use it; anything that saves data always reads the sheet itself.
+   - Every save/edit/delete changes dbVer_(), which makes all cached copies unusable straight away.
+   - If you type into the Google Sheet by hand, the change shows within about 5 minutes (or run clearAllCaches). */
+const CACHED_SHEETS_ = { Products: 1, Categories: 1, Customers: 1, Settings: 1, CustomerPrices: 1 };
+const READ_CACHE_TTL_ = 360; // seconds
+let READ_CACHE_ON_ = false;
+function dbVer_() { return CacheService.getScriptCache().get('dbv') || '0'; }
+function bumpDbVer_() { CacheService.getScriptCache().put('dbv', String(Date.now()), 21600); }
+function cacheKey_(n, v) { return 'rc_' + v + '_' + n; }
+function cacheRead_(n, v) {
+  const c = CacheService.getScriptCache(), base = cacheKey_(n, v), cnt = Number(c.get(base + '_n'));
+  if (!cnt) return null;
+  const keys = [];
+  for (let i = 0; i < cnt; i++) keys.push(base + '_' + i);
+  const got = c.getAll(keys);
+  let s = '';
+  for (let i = 0; i < keys.length; i++) { if (got[keys[i]] == null) return null; s += got[keys[i]]; }
+  try { return JSON.parse(s); } catch (e) { return null; }
+}
+function cacheWrite_(n, rows, v) {
+  try {
+    const s = JSON.stringify(rows), size = 30000, parts = Math.max(1, Math.ceil(s.length / size));
+    if (parts > 90) return; // too big for the cache: this sheet is simply read each time
+    const base = cacheKey_(n, v), o = {};
+    for (let i = 0; i < parts; i++) o[base + '_' + i] = s.substr(i * size, size);
+    o[base + '_n'] = String(parts);
+    CacheService.getScriptCache().putAll(o, READ_CACHE_TTL_);
+  } catch (e) { /* the cache is only a shortcut: ignore problems */ }
+}
 function readAll_(n) {
+  if (READ_CACHE_ON_ && CACHED_SHEETS_[n]) {
+    const v = dbVer_(), hit = cacheRead_(n, v);
+    if (hit) return hit;
+    const rows = readSheet_(n);
+    cacheWrite_(n, rows, v);
+    return rows;
+  }
+  return readSheet_(n);
+}
+// Run by the 5-minute keep-warm trigger: refreshes the cache so the first click of the day is fast.
+function warmCache_() {
+  ensureDb_();
+  const v = dbVer_();
+  Object.keys(CACHED_SHEETS_).forEach(function (n) { cacheWrite_(n, readSheet_(n), v); });
+}
+function keepWarm() { warmCache_(); }
+// Run ONCE from the Apps Script editor (select installKeepWarm > Run). Run removeKeepWarm to switch it off.
+function installKeepWarm() {
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'keepWarm') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('keepWarm').timeBased().everyMinutes(5).create();
+  keepWarm();
+  return 'Keep-warm is on (every 5 minutes).';
+}
+function removeKeepWarm() {
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'keepWarm') ScriptApp.deleteTrigger(t); });
+  return 'Keep-warm is off.';
+}
+// Run this after editing the Google Sheet by hand if you want the change to show immediately.
+function clearAllCaches() { bumpDbVer_(); CacheService.getScriptCache().remove('dbok_' + SCHEMA_VER); return 'Caches cleared.'; }
+function readSheet_(n) {
   const s = sh_(n), h = SCHEMAS[n], lr = s.getLastRow();
   if (lr < 2) return [];
   return s.getRange(2, 1, lr - 1, h.length).getValues().map(function (r, i) {

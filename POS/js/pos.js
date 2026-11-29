@@ -91,7 +91,7 @@ function checkout(btn){run(btn,async()=>{
  const sale=await api('createSale',{date:isAdmin()&&S.saleDate?S.saleDate:'',items:S.cart.map(i=>({productId:i.id,quantity:i.qty,noDiscount:!!i.nod})),returns:S.cartRet.map(r=>({productId:r.id,quantity:r.qty,resolution:r.res,condition:r.cond,value:r.res==='Cash deducted'?r.value:0,reason:r.reason})),customerId:S.cust,discountType:S.dt,discountValue:Number(S.dv)||0,paymentMethod:pay});
  let pe='';
  if(cr){try{await api('savePayment',{type:pay,invoiceId:sale.invoiceId,saleId:sale.id||'',customerId:S.cust,customerName:cu?cu.name:S.custName,amount:sale.total,date:pay==='Cheque'?chqs[0].date:pd,cheques:pay==='Cheque'?(chqs.length===1?[Object.assign({},chqs[0],{amount:sale.total})]:chqs):undefined});updDue()}catch(e){pe=e.message}}
- S.saleDate='';S.pcache=null;S.ccache=null;S.cprices={};S.autoDv=false;S.cartRet=[];S.cart=[];S.dv='';S.dt='percent';S.cust='';S.custName='';S.payDate='';S.chqs=[];S.pay='Cash';await loadAll();toast('Sale '+sale.invoiceId+' completed','ok');
+ S.saleDate='';S.pcache=null;S.ccache=null;S.cprices={};S.autoDv=false;S.cartRet=[];S.cart=[];S.dv='';S.dt='percent';S.cust='';S.custName='';S.payDate='';S.chqs=[];S.pay='Cash';await refreshProducts();toast('Sale '+sale.invoiceId+' completed','ok');
  if(sale.refund>0)toast('Give the customer '+money(sale.refund)+' back in cash','ok');
  if(pe)toast('Sale saved, but the '+pay.toLowerCase()+' record failed: '+pe,'err');
  vPos();showReceipt(sale)})}
@@ -158,7 +158,7 @@ function drawRetMode(){const L=S.cartRet||[];if(!$('#rtl'))return;
 function retDone(b){run(b,async()=>{if(!S.cust)throw new Error('Pick the customer first.');if(!S.cartRet.length)throw new Error('Add at least one returned item.');
  if(S.cart.length)throw new Error('Your Day sale cart still has items. Finish or clear that sale first, or complete both together in Day sale.');
  const sale=await api('createSale',{date:isAdmin()&&S.saleDate?S.saleDate:'',items:[],returns:retPayload(),customerId:S.cust,paymentMethod:'Cash',discountType:'amount',discountValue:0});
- S.cartRet=[];S.saleDate='';S.pcache=null;S.ccache=null;await loadAll();toast('Return recorded'+(sale.refund>0?'. Give the customer '+money(sale.refund)+' in cash':''),'ok');vPosReturn();showReceipt(sale)})}
+ S.cartRet=[];S.saleDate='';S.pcache=null;S.ccache=null;await refreshProducts();toast('Return recorded'+(sale.refund>0?'. Give the customer '+money(sale.refund)+' in cash':''),'ok');vPosReturn();showReceipt(sale)})}
 function loadRecentReturns(){api('getReturns',{}).then(L=>{const e=$('#rrl');if(!e)return;e.innerHTML=L.length?table(['Date','Customer','Item','Qty','What we gave','Status'],L.slice(0,15).map(r=>[esc(r.date),esc(r.customerName||'-'),esc(r.productName),r.quantity,esc(r.resolution||(bool(r.replaced)?'Replacement given':'-'))+(r.resolution==='Cash deducted'?'<br><small>−'+money(r.quantity*r.value)+'</small>':''),'<span class="badge '+(r.status==='Credited'||r.status==='Restocked'?'':'warn')+'">'+esc(r.status)+'</span>'+(r.status==='Credited'?'<br><small>'+(r.creditType==='Free items'?'items given back':'credit note')+'</small>':'')])):'<div class="empty">No returns yet.</div>'}).catch(()=>{})}
 /* Credit payment mode (collections) */
 async function vPosCredit(){const ad=isAdmin();S.cc=S.cc||{cid:'',name:'',bills:[],sel:''};

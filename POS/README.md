@@ -143,4 +143,10 @@ Free hosting: GitHub > Settings > **Pages** > Branch `main`, folder `/ (root)`.
 - **Blank page or red errors:** press `F12` > *Console*. A file that does not load usually means the folder was opened one level too high; open the folder that contains `index.html`.
 - **Log-in asks again and again:** the Web App access must be **Anyone**.
 - **Wrong dates or times:** set the same time zone in *Project Settings* of Apps Script and in `appsscript.json`.
-- **Old page after an update:** hard refresh with `Ctrl+Shift+R` (the script links end with `?v=10`; change the number to force an update).
+- **Old page after an update:** hard refresh with `Ctrl+Shift+R` (the script links end with `?v=11`; change the number to force an update).
+
+## 8. Speed notes
+
+- **Keep-warm (recommended, once):** in the Apps Script editor choose the function **`installKeepWarm`** and click **Run**. Every 5 minutes it refreshes a small cache of products, customers, categories and settings, so the first click of the day is fast. To switch it off, run **`removeKeepWarm`**.
+- Saves made in the POS show immediately for everyone. If you edit the Google Sheet **by hand**, the change shows within about 5 minutes, or run **`clearAllCaches`** to show it at once.
+- After changing a `.gs` file, redeploy: **Deploy > Manage deployments > pencil > New version > Deploy**.

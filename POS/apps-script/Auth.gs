@@ -24,8 +24,15 @@ function authUser_(token) {
   token = String(token || ''); if (!token) return null;
   const c = CacheService.getScriptCache().get('t_' + token); if (!c) return null;
   let u; try { u = JSON.parse(c); } catch (e) { return null; }
+  // SPEED: remember the user's role for 5 minutes instead of reading the Users sheet on every click.
+  // saveUser_ clears this at once when an Admin changes or switches off a user.
+  const cache = CacheService.getScriptCache(), uk = 'u_' + u.id, hit = cache.get(uk);
+  if (hit) { try { return JSON.parse(hit); } catch (e) { /* read the sheet below */ } }
   const row = readAll_('Users').filter(function (x) { return x.id === u.id; })[0];
-  return (row && isAct_(row)) ? { id: row.id, username: row.username, role: row.role } : null;
+  if (!(row && isAct_(row))) return null;
+  const me = { id: row.id, username: row.username, role: row.role };
+  cache.put(uk, JSON.stringify(me), 300);
+  return me;
 }
 function authStatus_() { return { hasUsers: readAll_('Users').some(isAct_) }; }
 function userName_(v) {
@@ -80,6 +87,7 @@ function saveUser_(p) {
     const o = Object.assign({}, r, { role: role, active: active, updatedAt: now_() });
     if (p.password) { o.salt = uid_('s'); o.hash = hash_(o.salt, pwOk_(p.password)); }
     setRow_('Users', r._row, o);
+    CacheService.getScriptCache().remove('u_' + r.id);
     CacheService.getScriptCache().remove('f_' + String(r.username).toLowerCase());
     return userPub_(o);
   } finally { lock.releaseLock(); }
