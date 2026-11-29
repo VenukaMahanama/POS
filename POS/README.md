@@ -150,3 +150,12 @@ Free hosting: GitHub > Settings > **Pages** > Branch `main`, folder `/ (root)`.
 - **Keep-warm (recommended, once):** in the Apps Script editor choose the function **`installKeepWarm`** and click **Run**. Every 5 minutes it refreshes a small cache of products, customers, categories and settings, so the first click of the day is fast. To switch it off, run **`removeKeepWarm`**.
 - Saves made in the POS show immediately for everyone. If you edit the Google Sheet **by hand**, the change shows within about 5 minutes, or run **`clearAllCaches`** to show it at once.
 - After changing a `.gs` file, redeploy: **Deploy > Manage deployments > pencil > New version > Deploy**.
+
+## 9. Install as an app
+
+The site can be installed on a phone, tablet or computer so it opens full-screen with its own icon. It must be opened over **https** (GitHub Pages works) or on `localhost`.
+- **Android (Chrome):** menu **⋮ > Install app** (or *Add to Home screen*).
+- **iPhone / iPad (Safari):** **Share > Add to Home Screen**.
+- **Windows / Mac (Chrome or Edge):** click the install icon at the right end of the address bar.
+
+Files: `manifest.json`, `sw.js` and the `icons/` folder. To change the colour or name, edit `manifest.json`.
