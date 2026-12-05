@@ -1,5 +1,19 @@
+# Dependencies
 node_modules/
+
+# clasp (contains your Script ID)
 .clasp.json
+.clasprc.json
+
+# Local environment / secrets
+.env
+.env.*
+
+# Build output
+_site/
+
+# OS / editor files
 .DS_Store
 Thumbs.db
 *.log
+.idea/

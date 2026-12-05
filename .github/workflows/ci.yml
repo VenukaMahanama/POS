@@ -1,0 +1,43 @@
+name: CI
+
+# Runs on every pull request and on pushes to main/develop.
+# Stops broken JavaScript or Apps Script code from being merged.
+on:
+  pull_request:
+  push:
+    branches: [main, develop]
+
+permissions:
+  contents: read
+
+jobs:
+  syntax-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check website JavaScript
+        run: |
+          for f in js/*.js sw.js; do
+            echo "checking $f"
+            node --check "$f"
+          done
+
+      - name: Check Apps Script (.gs) files
+        run: |
+          mkdir -p /tmp/gs
+          for f in apps-script/*.gs; do
+            echo "checking $f"
+            cp "$f" "/tmp/gs/$(basename "$f" .gs).js"
+            node --check "/tmp/gs/$(basename "$f" .gs).js"
+          done
+
+      - name: Check JSON files
+        run: |
+          for f in manifest.json package.json apps-script/appsscript.json .clasp.json.example; do
+            echo "checking $f"
+            node -e "JSON.parse(require('fs').readFileSync('$f','utf8'))"
+          done

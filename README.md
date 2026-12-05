@@ -34,8 +34,11 @@ POS/
 │  ├─ Expenses.gs  Reports.gs  Api.gs
 │  └─ appsscript.json         project settings (time zone, web app access)
 ├─ docs/POS_System_Specification.md
+├─ .github/                   CI checks, GitHub Pages deploy, PR and issue templates
 ├─ .vscode/                   VS Code settings, recommended extensions, tasks
 ├─ .clasp.json.example        copy to .clasp.json to use clasp (section 4, option B)
+├─ CONTRIBUTING.md            branch workflow, commit messages, releases
+├─ CHANGELOG.md               what changed in each version
 └─ package.json               shortcuts: npm start, npm run push
 ```
 
@@ -102,20 +105,23 @@ clasp open                                # opens the editor: run setupDatabase,
 After a push you still need **Deploy > Manage deployments > New version** to publish it.
 You can also press `Ctrl+Shift+P` > **Tasks: Run Task** > *Push backend to Google*.
 
-## 5. Put it on GitHub
+## 5. Working with GitHub
+
+This repository uses a company-style workflow. **Read [`CONTRIBUTING.md`](CONTRIBUTING.md) before making changes.**
+
+- `main` = production. Every merge into `main` redeploys the website to GitHub Pages automatically.
+- `develop` = the next release. All work goes into `develop` first through a Pull Request.
+- New work happens on its own branch: `feature/...`, `fix/...`, `hotfix/...`.
+- Every Pull Request is checked automatically (CI) for JavaScript and JSON errors.
 
 ```bash
-git init
-git add .
-git commit -m "POS"
-git branch -M main
-git remote add origin https://github.com/YOUR-USERNAME/POS.git
-git push -u origin main
+git clone https://github.com/VenukaMahanama/POS.git
+cd POS
+git checkout develop
+git checkout -b feature/my-change
 ```
-Later: `git add .` then `git commit -m "what changed"` then `git push`.
-`js/config.js` contains your Web App URL, so keep the repository **private**, or remove the URL before pushing to a public repository. `.clasp.json` is already ignored by `.gitignore`.
 
-Free hosting: GitHub > Settings > **Pages** > Branch `main`, folder `/ (root)`.
+Note: the website calls the Web App URL in `js/config.js`, so anyone who opens the site can see it. Access to data is protected by the POS login (`apps-script/Auth.gs`), not by hiding the URL. Never commit passwords or `.clasp.json`.
 
 ## 6. Where do I change...?
 
