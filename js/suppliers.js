@@ -86,6 +86,11 @@ function invDel(i){const x=S.invs[i],rec=x.status==='Received',units=x.items.red
  run(null,async()=>{const r=await api('deleteSupplierInvoice',{id:x.id});await loadAll();await updInv();toast(rec?'Invoice deleted. Stock reduced for '+r.deducted+' product(s).':'Invoice deleted','ok');if(r.short&&r.short.length)toast('Some stock was already sold, so these went to 0: '+r.short.join(', '),'err');vInv()})}
 /* manual entry: search a product, everything fills in, you only type the quantity */
 const blankRow=()=>({code:'',description:'',qty:'',uom:'Numbers',unitPrice:0,disc:0,pid:''});
+function prodDisc(p){ // discount % set in Products ("cost = selling price minus X%")
+ const pr=Number(p&&p.price)||0,co=Number(p&&p.cost)||0;
+ return pr>0&&co>0&&co<pr?Math.round((1-co/pr)*1e4)/100:0}
+function invDiscFor(p,l){ // the product's own discount wins; else the last invoice's discount; else 0
+ return prodDisc(p)||Number(l&&l.discPct)||0}
 function invLast(code){ // most recent supplier-invoice line for this code (price, discount, unit)
  const k=String(code||'').toLowerCase();let best=null,bd='';
  (S.invs||[]).forEach(v=>(v.items||[]).forEach(it=>{if(!it.free&&String(it.code||'').toLowerCase()===k&&(!best||String(v.date)>=bd)){best=it;bd=String(v.date)}}));
@@ -118,7 +123,7 @@ function invPick(i){const p=S.ivRes[i];if(!p)return;
  const k=String(p.sku).toLowerCase(),ex=S.invd.items.findIndex(it=>String(it.code).toLowerCase()===k);
  let at=ex;
  if(ex<0){const l=invLast(p.sku);
-  S.invd.items.push({code:p.sku,description:p.name,qty:'',uom:(l&&l.uom)||'Numbers',unitPrice:Number(l?l.unitPrice:p.price)||0,disc:Number(l&&l.discPct)||0,pid:p.id});at=S.invd.items.length-1}
+  S.invd.items.push({code:p.sku,description:p.name,qty:'',uom:(l&&l.uom)||'Numbers',unitPrice:Number(l?l.unitPrice:p.price)||0,disc:invDiscFor(p,l),pid:p.id});at=S.invd.items.length-1}
  $('#ivd').style.display='none';$('#ivs').value='';drawInvRows();invFocusQty(at)}
 function invAddCustom(txt){S.invd.items.push(Object.assign(blankRow(),{description:String(txt||'').trim()}));$('#ivd').style.display='none';$('#ivs').value='';drawInvRows();
  const i=S.invd.items.length-1,e=$('#icd'+i);if(e)e.focus()}
@@ -134,7 +139,7 @@ const invCredit=()=>/credit/i.test((S.invd&&S.invd.payMethod)||''),invDisc=it=>N
 const invDraftGet=()=>{try{const d=JSON.parse(ls.get('invDraft','')||'null');return d&&Array.isArray(d.items)?d:null}catch(e){return null}};
 function invSaveDraft(){if(S.invd&&$('#ivrows'))ls.set('invDraft',JSON.stringify(S.invd))}
 function invClear(){S.invd=null;ls.set('invDraft','')}
-function invSync(it){const p=it.pid&&S.products.find(x=>x.id===it.pid);if(p){it.code=p.sku;it.description=p.name}return !!p}
+function invSync(it){const p=it.pid&&S.products.find(x=>x.id===it.pid);if(p){it.code=p.sku;it.description=p.name;if(!(Number(it.disc)>0))it.disc=prodDisc(p)}return !!p}
 function drawInvRows(){const d=S.invd,cr=invCredit();
  $('#ivrows').innerHTML=d.items.length?'<div class="tw"><table><thead><tr><th>Code</th><th>Description</th><th>Qty*</th><th>Unit</th><th>Selling price</th><th>Disc %</th><th class="r">Amount</th><th></th></tr></thead><tbody>'+
  d.items.map((it,i)=>{const lk=invSync(it),L=lk?' readonly class="lk" title="From Products. To change it, edit the product in Products."':'',
@@ -146,7 +151,7 @@ function drawInvRows(){const d=S.invd,cr=invCredit();
   '</tbody></table></div><p class="lknote">🔒 Items already in Products: the code, name and unit cannot be changed here (press ✎ to edit the product in Products). '+(cr?'On a <b>Credit</b> invoice you can change their selling price and discount.':'On a <b>Cash</b> invoice their selling price and discount are locked too (they stay as they are). Choose <b>Credit</b> to change them.')+' Your invoice is saved as a draft while you type.</p>':'<div class="empty">No items yet. Search above, pick a product, then type the quantity.</div>';
  invTot()}
 function invCode(i,v){const it=S.invd.items[i];if(!it||it.pid)return;const p=findSku(String(v).trim());if(!p)return;const l=invLast(p.sku);
- Object.assign(it,{pid:p.id,code:p.sku,description:p.name,uom:(l&&l.uom)||it.uom||'Numbers',unitPrice:l?Number(l.unitPrice):(Number(it.unitPrice)||Number(p.price)||0),disc:l?Number(l.discPct)||0:it.disc});drawInvRows();toast('“'+p.name+'” is already in Products, so its details were loaded from Products and locked.','ok')}
+ Object.assign(it,{pid:p.id,code:p.sku,description:p.name,uom:(l&&l.uom)||it.uom||'Numbers',unitPrice:l?Number(l.unitPrice):(Number(it.unitPrice)||Number(p.price)||0),disc:invDiscFor(p,l)||Number(it.disc)||0});drawInvRows();toast('“'+p.name+'” is already in Products, so its details were loaded from Products and locked.','ok')}
 function invEditProd(id){go('products');setTimeout(()=>{try{prodForm(id)}catch(e){}},500)}
 function invU(i,f,v){S.invd.items[i][f]=['qty','unitPrice','disc'].indexOf(f)>-1?(f==='qty'&&v===''?'':(Number(v)||0)):v;invTot()}
 function invRm(i){S.invd.items.splice(i,1);drawInvRows()}
