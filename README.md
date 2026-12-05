@@ -124,6 +124,7 @@ Note: the website calls the Web App URL in `js/config.js`, so anyone who opens t
 | Low stock rule, order suggestions | `isLowP()` / `lowSugg()` in `js/dashboard.js` + `isLow_()` in `Products.gs` |
 | Price change history | `logPrice_()` in `apps-script/Products.gs` |
 | Yearly archive | `archiveOldSales_()` in `apps-script/Settings.gs` + `drawArchive()` in `js/settings.js` |
+| Offline selling (device copy, waiting sales, sending) | `js/offline.js` + `clientRef`/`offline` in `createSale_` (`Sales.gs`). New page files must also be listed in `SHELL` in `sw.js` (CI checks this) |
 | Adding a new backend action | write the function, then add it to `actions_()` in `Api.gs` (and to `CASHIER_ACTIONS` in `Auth.gs` if cashiers may use it) |
 
 ## 7. Problems
@@ -141,7 +142,16 @@ Note: the website calls the Web App URL in `js/config.js`, so anyone who opens t
 - Saves made in the POS show immediately for everyone. If you edit the Google Sheet **by hand**, the change shows within about 5 minutes, or run **`clearAllCaches`** to show it at once.
 - After a backend change is merged into `main`, GitHub redeploys it automatically (Actions tab).
 
-## 9. Install as an app
+## 9. Selling without internet
+
+On the one device used for selling, the POS keeps working when the internet drops:
+- Only the **POS screen** works offline. Sales are saved on the device and shown in the bar at the bottom left.
+- Receipts print with a normal number ending in **-OFF**. If that number was meanwhile used, the system gives the next free one and tells you.
+- When the internet is back, waiting sales are sent automatically (log in if asked). Click the bar to see them, print a receipt again, or retry.
+- If the browser was closed, open the POS: it offers **Sell offline** using the last saved data.
+- **Do not clear the browser's data** (history / site data) while sales are waiting.
+
+## 10. Install as an app
 
 The site can be installed on a phone, tablet or computer so it opens full-screen with its own icon. It must be opened over **https** (GitHub Pages works) or on `localhost`.
 - **Android (Chrome):** menu **⋮ > Install app** (or *Add to Home screen*).

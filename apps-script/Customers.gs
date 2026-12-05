@@ -34,8 +34,8 @@ function getCustomerSales_(p) {
 
 /* ---------- customer special prices ---------- */
 function getCustomerPrices_(p) {
-  const cid = str_(p.customerId, 40, true, 'Customer');
-  return readAll_('CustomerPrices').filter(function (x) { return x.customerId === cid; }).map(pub_);
+  const cid = str_(p.customerId, 40); // no customer = every special price (the POS keeps a copy for selling offline)
+  return readAll_('CustomerPrices').filter(function (x) { return !cid || x.customerId === cid; }).map(pub_);
 }
 function saveCustomerPrice_(p) {
   const cid = str_(p.customerId, 40, true, 'Customer'), pr = findProduct_(p.productId), price = num_(p.price, 'Price');

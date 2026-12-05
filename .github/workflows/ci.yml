@@ -41,3 +41,11 @@ jobs:
             echo "checking $f"
             node -e "JSON.parse(require('fs').readFileSync('$f','utf8'))"
           done
+
+      - name: Check every page file is saved for offline use (sw.js SHELL list)
+        run: |
+          missing=0
+          for f in $(grep -oE '(js/[a-z]+\.js|css/[a-z-]+\.css)' index.html); do
+            grep -q "'$f'" sw.js || { echo "::error::$f is loaded by index.html but missing from SHELL in sw.js"; missing=1; }
+          done
+          exit $missing

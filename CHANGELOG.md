@@ -6,6 +6,15 @@ Format based on [Keep a Changelog](https://keepachangelog.com), versions follow 
 ## [Unreleased]
 
 ### Added
+- **Offline selling (one device)**: without internet the POS screen keeps working from a copy of products, customers, special prices and settings kept on the device. Sales are stored on the device, print with a normal invoice number ending in `-OFF` (e.g. `INV-20261206-0012-OFF`) and are sent automatically when the internet is back and someone is logged in. A sale can never be saved twice (each carries a unique `clientRef`). The POS can also start without internet ("Sell offline"). A bar at the bottom left shows offline / waiting / failed sales.
+- `getCustomerPrices` without a customer returns every special price (for the offline copy).
+
+### Changed
+- Database schema `r9`: `Sales.clientRef` column (added automatically).
+- Offline sales keep the price charged at the time and are recorded even if stock goes below zero.
+
+
+### Added
 - **Customer statement** (Customers > profile > 🖨 Statement): what the customer owes, split by how late it is, every open bill and cheque, and payments received in the last 90 days.
 - **Ageing report** (Cheques & Credits > 🖨 Ageing report): every customer's balance split into not yet due / 1-30 / 31-60 / 61-90 / over 90 days.
 - **No reorder** option on products: the item never shows as low stock.

@@ -34,7 +34,7 @@ function calc(){
 function nodTog(id,on){const i=S.cart.find(x=>x.id===id);if(i){i.nod=!on;updTotals()}}
 function nodAll(none){S.cart.forEach(i=>{i.nod=!!none});drawCart()}
 /* Clear = back to a fresh sale (items, returns, customer, discount, payment, sale date). Close hides the cart; a round "🛒 Cart" button brings it back. */
-function cartReset(){S.cart=[];S.cartRet=[];S.cust='';S.custName='';S.cprices={};S.dv='';S.dt='percent';S.autoDv=false;S.pay='Cash';S.payDate='';S.chqs=[];S.saleDate='';drawCart();if($('#pg'))drawGrid()}
+function cartReset(){S.saleRef=null;S.cart=[];S.cartRet=[];S.cust='';S.custName='';S.cprices={};S.dv='';S.dt='percent';S.autoDv=false;S.pay='Cash';S.payDate='';S.chqs=[];S.saleDate='';drawCart();if($('#pg'))drawGrid()}
 const wideScr=()=>window.matchMedia('(min-width:900px)').matches;
 function cartApply(){const p=$('#pos'),b=$('#cb');if(!p)return;const h=!!S.cartHide&&wideScr();p.classList.toggle('nocart',h);if(b)b.classList.toggle('show',h)}
 function cartClose(){if(wideScr()){S.cartHide=true;cartApply()}else{const c=$('#cp');if(c)c.classList.remove('open')}}
@@ -88,10 +88,12 @@ function checkout(btn){run(btn,async()=>{
  const c0=calc(),cr=(S.pay==='Cheque'||S.pay==='Credit')&&c0.total>0,pay=S.pay,pd=S.payDate;
  let chqs=null;if(cr&&pay==='Cheque')chqs=chqCollect('pos',c0.total);else if(cr&&!pd)throw new Error('Enter the due date for the credit.');
  const cu=S.customers.find(c=>c.id===S.cust);
- const sale=await api('createSale',{date:isAdmin()&&S.saleDate?S.saleDate:'',items:S.cart.map(i=>({productId:i.id,quantity:i.qty,noDiscount:!!i.nod})),returns:S.cartRet.map(r=>({productId:r.id,quantity:r.qty,resolution:r.res,condition:r.cond,value:r.res==='Cash deducted'?r.value:0,reason:r.reason})),customerId:S.cust,discountType:S.dt,discountValue:Number(S.dv)||0,paymentMethod:pay});
+ const payload={date:isAdmin()&&S.saleDate?S.saleDate:'',items:S.cart.map(i=>({productId:i.id,quantity:i.qty,noDiscount:!!i.nod})),returns:S.cartRet.map(r=>({productId:r.id,quantity:r.qty,resolution:r.res,condition:r.cond,value:r.res==='Cash deducted'?r.value:0,reason:r.reason})),customerId:S.cust,discountType:S.dt,discountValue:Number(S.dv)||0,paymentMethod:pay,clientRef:S.saleRef||(S.saleRef=offUid())};
+ let sale,off=false;
+ try{sale=await api('createSale',payload)}catch(e){if(!S.offline)throw e;sale=offSale(payload,{calc:c0,cu,cr,pay,pd,chqs});off=true} /* no internet: kept on this device and sent later (offline.js) */
  let pe='';
- if(cr){try{await api('savePayment',{type:pay,invoiceId:sale.invoiceId,saleId:sale.id||'',customerId:S.cust,customerName:cu?cu.name:S.custName,amount:sale.total,date:pay==='Cheque'?chqs[0].date:pd,cheques:pay==='Cheque'?(chqs.length===1?[Object.assign({},chqs[0],{amount:sale.total})]:chqs):undefined});updDue()}catch(e){pe=e.message}}
- S.saleDate='';S.pcache=null;S.ccache=null;S.cprices={};S.autoDv=false;S.cartRet=[];S.cart=[];S.dv='';S.dt='percent';S.cust='';S.custName='';S.payDate='';S.chqs=[];S.pay='Cash';await refreshProducts();toast('Sale '+sale.invoiceId+' completed','ok');
+ if(cr&&!off){try{await api('savePayment',{type:pay,invoiceId:sale.invoiceId,saleId:sale.id||'',customerId:S.cust,customerName:cu?cu.name:S.custName,amount:sale.total,date:pay==='Cheque'?chqs[0].date:pd,cheques:pay==='Cheque'?(chqs.length===1?[Object.assign({},chqs[0],{amount:sale.total})]:chqs):undefined});updDue()}catch(e){pe=e.message}}
+S.saleRef=null;S.saleDate='';S.pcache=null;S.ccache=null;S.cprices={};S.autoDv=false;S.cartRet=[];S.cart=[];S.dv='';S.dt='percent';S.cust='';S.custName='';S.payDate='';S.chqs=[];S.pay='Cash';await refreshProducts();toast(off?'No internet: sale '+sale.invoiceId+' saved on this device. It is sent when the internet is back.':'Sale '+sale.invoiceId+' completed','ok');
  if(sale.refund>0)toast('Give the customer '+money(sale.refund)+' back in cash','ok');
  if(pe)toast('Sale saved, but the '+pay.toLowerCase()+' record failed: '+pe,'err');
  vPos();showReceipt(sale)})}

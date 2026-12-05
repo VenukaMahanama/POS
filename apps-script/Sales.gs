@@ -17,6 +17,12 @@ function createSale_(p) {
   if (!lock.tryLock(20000)) throw UErr('The system is busy. Please try again.');
   const w = { sales: [], items: [], rets: [], stock: [] };
   try {
+    // clientRef: a unique id the POS gives every sale. If the same sale is sent twice (bad connection, offline sync), it is saved once.
+    const ref = str_(p.clientRef, 60), off = p.offline === true || p.offline === 'true';
+    if (ref) {
+      const ex = readAll_('Sales').filter(function (s) { return s.clientRef === ref; })[0];
+      if (ex) { const o = pub_(ex); o.items = readAll_('SaleItems').filter(function (i) { return i.saleId === ex.id; }).map(pub_); o.returns = []; o.duplicate = true; return o; }
+    }
     const items = Array.isArray(p.items) ? p.items : [], rets = Array.isArray(p.returns) ? p.returns : [];
     if (!items.length && !rets.length) throw UErr('Cart is empty.');
     if (items.length > 200 || rets.length > 100) throw UErr('Too many items in one sale.');
@@ -24,9 +30,10 @@ function createSale_(p) {
     readAll_('Products').forEach(function (x) { if (isAct_(x)) byId[x.id] = x; });
     const cid0 = str_(p.customerId, 40), sp = {};
     if (cid0) readAll_('CustomerPrices').forEach(function (x) { if (x.customerId === cid0) sp[x.productId] = Number(x.price); });
-    const need = {}, eligP = {};
+    const need = {}, eligP = {}, offPrice = {};
     items.forEach(function (i) {
       const id = str_(i.productId, 40, true, 'Product'), q = num_(i.quantity, 'Quantity');
+      if (off && i.unitPrice !== undefined && i.unitPrice !== '') offPrice[id] = num_(i.unitPrice, 'Price'); // a sale made offline keeps the price the customer was charged
       eligP[id] = eligP[id] || !(i.noDiscount === true || i.noDiscount === 'true'); // a product gets the discount unless every row of it is marked "no discount"
       if (q <= 0) throw UErr('Quantity must be greater than zero.');
       if (!byId[id]) throw UErr('A product in your cart is no longer available.');
@@ -52,11 +59,12 @@ function createSale_(p) {
     });
     Object.keys(delta).forEach(function (id) {
       const pr = byId[id];
+      if (off) return; // the goods were already handed over while offline: record the sale even if stock goes below 0
       if (r2_(Number(pr.stock) + delta[id]) < 0) throw UErr('Not enough stock for ' + pr.name + ' (available: ' + pr.stock + ').');
     });
     let sub = 0; const lines = [];
     Object.keys(need).forEach(function (id) {
-      const pr = byId[id], pp = sp[id] !== undefined ? sp[id] : pr.price;
+      const pr = byId[id], pp = offPrice[id] !== undefined ? offPrice[id] : (sp[id] !== undefined ? sp[id] : pr.price);
       const lt = r2_(need[id] * pp); sub += lt; lines.push({ pr: pr, q: need[id], lt: lt, price: pp, elig: !!eligP[id] });
     });
     sub = r2_(sub);
@@ -79,12 +87,18 @@ function createSale_(p) {
     }
     let date = today_();
     if (isAdmin_() && p.date) { date = checkDate_(p.date); if (date > today_()) throw UErr('The sale date cannot be in the future.'); }
+    if (off && p.date) { date = checkDate_(p.date); if (date > today_()) throw UErr('The sale date cannot be in the future.'); }
     const ts = now_();
     let seq = 0;
-    readAll_('Sales').forEach(function (s) { if (s.date === date) { const m = /-(\d+)$/.exec(String(s.invoiceId)); seq = Math.max(seq, m ? Number(m[1]) : 0); } });
-    const inv = 'INV-' + date.replace(/-/g, '') + '-' + ('000' + (seq + 1)).slice(-4);
+    const used = {};
+    readAll_('Sales').forEach(function (s) { used[s.invoiceId] = 1; if (s.date === date) { const m = /-(\d+)(?:-OFF)?$/.exec(String(s.invoiceId)); seq = Math.max(seq, m ? Number(m[1]) : 0); } });
+    let inv = 'INV-' + date.replace(/-/g, '') + '-' + ('000' + (seq + 1)).slice(-4);
+    if (off) { // offline sales end in -OFF; the number printed offline is kept when it is still free
+      const want = str_(p.invoiceId, 40);
+      inv = (/^INV-\d{8}-\d{4}-OFF$/.test(want) && want.slice(4, 12) === date.replace(/-/g, '') && !used[want]) ? want : inv + '-OFF';
+    }
     const sid = uid_('S'), repl = rl.filter(function (r) { return r.res === 'Replacement given'; });
-    const sale = { id: sid, invoiceId: inv, customerId: cid, customerName: cname, subtotal: sub, discount: disc, tax: tax, total: total, paymentMethod: pay, itemCount: lines.length + repl.length, date: date, createdAt: ts, returnDeduction: ded, refund: refund };
+    const sale = { id: sid, invoiceId: inv, customerId: cid, customerName: cname, subtotal: sub, discount: disc, tax: tax, total: total, paymentMethod: pay, itemCount: lines.length + repl.length, date: date, createdAt: ts, returnDeduction: ded, refund: refund, clientRef: ref };
     const out = lines.map(function (l) {
       return {
         id: uid_('I'), saleId: sid, invoiceId: inv, productId: l.pr.id, productName: l.pr.name, sku: l.pr.sku, quantity: l.q,
