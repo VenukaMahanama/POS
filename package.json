@@ -5,7 +5,7 @@
   "description": "Point of Sale: static website + Google Apps Script backend (Google Sheets database)",
   "scripts": {
     "start": "npx --yes serve -l 5500 .",
-    "push": "clasp push",
+    "build:backend": "node scripts/build-apps-script.mjs",
     "open": "clasp open"
   }
 }

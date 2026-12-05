@@ -1,0 +1,86 @@
+name: Deploy Apps Script backend
+
+# Runs when backend code (apps-script/) is merged into main, or by hand from the Actions tab.
+# 1. checks the code, 2. builds the single Code.gs, 3. uploads it to Google (clasp push),
+# 4. publishes it as a new version of the EXISTING web app deployment (same URL).
+#
+# Needs one repository secret: CLASPRC_JSON (the contents of ~/.clasprc.json after `clasp login`).
+# See CONTRIBUTING.md > "Backend deploys".
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps-script/**'
+      - '.clasp.json.example'
+      - 'scripts/build-apps-script.mjs'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apps-script-deploy
+  cancel-in-progress: false   # never stop a deploy half way
+
+env:
+  # Not a secret: it only identifies the project. Access still needs the Google login in CLASPRC_JSON.
+  SCRIPT_ID: 140rc4of6P2XHMF2tqVyrLptDTDY1k5j3hvYd5-ettwxF850jm7j5pi8s
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check Apps Script syntax
+        run: |
+          mkdir -p /tmp/gs
+          for f in apps-script/*.gs; do
+            cp "$f" "/tmp/gs/$(basename "$f" .gs).js"
+            node --check "/tmp/gs/$(basename "$f" .gs).js"
+          done
+
+      - name: Install clasp
+        run: npm install --global @google/clasp@3
+
+      - name: Sign in to Google
+        env:
+          CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
+        run: |
+          if [ -z "$CLASPRC_JSON" ]; then
+            echo "::error::The CLASPRC_JSON secret is missing. See CONTRIBUTING.md > Backend deploys."
+            exit 1
+          fi
+          printf '%s' "$CLASPRC_JSON" > ~/.clasprc.json
+          chmod 600 ~/.clasprc.json
+
+      - name: Get the live project (keeps its settings file as it is)
+        run: |
+          mkdir -p build/apps-script
+          printf '{"scriptId":"%s","rootDir":"build/apps-script","scriptExtensions":["gs"]}' "$SCRIPT_ID" > .clasp.json
+          clasp pull
+          test -f build/apps-script/appsscript.json || { echo "::error::Could not read the live project settings"; exit 1; }
+          # keep only the live settings file; the code is rebuilt from apps-script/ in the next step
+          find build/apps-script -type f ! -name appsscript.json -print -delete
+
+      - name: Build Code.gs from apps-script/
+        run: node scripts/build-apps-script.mjs build/apps-script
+
+      - name: Upload to Google
+        run: clasp push --force
+
+      - name: Publish a new version of the web app
+        run: |
+          DEPLOYMENT_ID=$(grep -oE 'macros/s/[A-Za-z0-9_-]+/exec' js/config.js | cut -d/ -f3)
+          if [ -z "$DEPLOYMENT_ID" ]; then echo "::error::No Web App URL found in js/config.js"; exit 1; fi
+          MSG="$(git log -1 --format=%s | cut -c1-80) (${GITHUB_SHA::7})"
+          clasp redeploy "$DEPLOYMENT_ID" --description "$MSG"
+          echo "Deployed: $MSG" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Remove the Google login from the runner
+        if: always()
+        run: rm -f ~/.clasprc.json

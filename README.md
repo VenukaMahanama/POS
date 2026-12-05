@@ -39,7 +39,8 @@ POS/
 ├─ .clasp.json.example        copy to .clasp.json to use clasp (section 4, option B)
 ├─ CONTRIBUTING.md            branch workflow, commit messages, releases
 ├─ CHANGELOG.md               what changed in each version
-└─ package.json               shortcuts: npm start, npm run push
+├─ scripts/build-apps-script.mjs  builds the single Code.gs for Google
+└─ package.json               shortcuts: npm start, npm run build:backend
 ```
 
 ## 2. Run the website in VS Code (5 minutes)
@@ -74,36 +75,15 @@ then open `http://localhost:5500`. (Opening `index.html` by double-click can als
 7. Open the POS. On the first start it asks you to create the **Admin** account.
 
 ### Changing the backend later
-After you change a `.gs` file: **Deploy > Manage deployments > pencil icon > Version: New version > Deploy**. The URL stays the same. (If you skip this, the website keeps calling the old code.)
+This first deployment is the one GitHub keeps updating later (section 4). Put its URL in `js/config.js`: the automatic deploy reads the deployment from there.
 
-## 4. Edit the backend from VS Code (optional, with clasp)
+## 4. Updating the backend
 
-Instead of copy and paste you can push the files from VS Code.
+Backend changes are deployed **automatically by GitHub**: when a change to `apps-script/` is merged into `main`,
+GitHub builds the single `Code.gs`, uploads it to your Apps Script project and publishes a new version of the web app (same URL).
+The one-time setup and the rules are in [`CONTRIBUTING.md`](CONTRIBUTING.md#backend-deploys-automatic).
 
-```bash
-npm install -g @google/clasp          # once (needs Node.js)
-clasp login                           # opens a browser, sign in to Google
-```
-Turn on **Apps Script API** at script.google.com/home/usersettings (once).
-
-**Option A: you already created the Apps Script project (section 3).**
-Open it > *Project Settings* > copy the **Script ID**. Then:
-```bash
-copy .clasp.json.example .clasp.json      # Mac/Linux: cp .clasp.json.example .clasp.json
-# open .clasp.json and paste the Script ID
-clasp push                                # uploads all .gs files
-```
-
-**Option B: start fresh from VS Code** (creates a new Sheet and its script):
-```bash
-clasp create --type sheets --title "POS Database" --rootDir apps-script
-clasp push
-clasp open                                # opens the editor: run setupDatabase, then Deploy
-```
-(`clasp create` writes `.clasp.json` for you. Keep the `rootDir` and `filePushOrder` lines from `.clasp.json.example` in it.)
-
-After a push you still need **Deploy > Manage deployments > New version** to publish it.
-You can also press `Ctrl+Shift+P` > **Tasks: Run Task** > *Push backend to Google*.
+To see the exact `Code.gs` that will be uploaded: `npm run build:backend` (writes `build/apps-script/Code.gs`).
 
 ## 5. Working with GitHub
 
@@ -145,7 +125,7 @@ Note: the website calls the Web App URL in `js/config.js`, so anyone who opens t
 ## 7. Problems
 
 - **"Set GOOGLE_SCRIPT_URL ..." message:** `js/config.js` still has the placeholder.
-- **"Unknown action" or a new feature does nothing:** the backend was not redeployed. Do *Deploy > Manage deployments > New version*.
+- **"Unknown action" or a new feature does nothing:** the backend was not redeployed. Check the **Deploy Apps Script backend** run in GitHub's **Actions** tab.
 - **Blank page or red errors:** press `F12` > *Console*. A file that does not load usually means the folder was opened one level too high; open the folder that contains `index.html`.
 - **Log-in asks again and again:** the Web App access must be **Anyone**.
 - **Wrong dates or times:** set the same time zone in *Project Settings* of Apps Script and in `appsscript.json`.
@@ -155,7 +135,7 @@ Note: the website calls the Web App URL in `js/config.js`, so anyone who opens t
 
 - **Keep-warm (recommended, once):** in the Apps Script editor choose the function **`installKeepWarm`** and click **Run**. Every 5 minutes it refreshes a small cache of products, customers, categories and settings, so the first click of the day is fast. To switch it off, run **`removeKeepWarm`**.
 - Saves made in the POS show immediately for everyone. If you edit the Google Sheet **by hand**, the change shows within about 5 minutes, or run **`clearAllCaches`** to show it at once.
-- After changing a `.gs` file, redeploy: **Deploy > Manage deployments > pencil > New version > Deploy**.
+- After a backend change is merged into `main`, GitHub redeploys it automatically (Actions tab).
 
 ## 9. Install as an app
 

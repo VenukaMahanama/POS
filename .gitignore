@@ -11,6 +11,7 @@ node_modules/
 
 # Build output
 _site/
+build/
 
 # OS / editor files
 .DS_Store

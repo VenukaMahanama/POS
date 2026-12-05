@@ -16,9 +16,9 @@
       "problemMatcher": []
     },
     {
-      "label": "Push backend to Google (clasp push)",
+      "label": "Build backend Code.gs (for checking)",
       "type": "shell",
-      "command": "clasp push",
+      "command": "node scripts/build-apps-script.mjs",
       "problemMatcher": []
     }
   ]

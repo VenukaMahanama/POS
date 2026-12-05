@@ -5,6 +5,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com), versions follow 
 
 ## [Unreleased]
 
+### Added
+- **Automatic backend deploys**: merging `apps-script/` changes into `main` builds `Code.gs`, uploads it with clasp and publishes a new version of the existing web app (`.github/workflows/apps-script.yml`). Needs the `CLASPRC_JSON` secret once.
+- `scripts/build-apps-script.mjs` and `npm run build:backend`.
+
 ### Removed
 - **Assistant page**: its five buttons repeated the Dashboard and Reports.
 - **JSONP read fallback**: the website no longer retries reads with a GET request that put the login token in the web address. All requests use POST. *(Backend change: redeploy Apps Script.)*

@@ -36,8 +36,35 @@ git push -u origin feature/my-change   # 2. push it
 1. Open a Pull Request from **`develop` into `main`**, titled e.g. `Release v10.1.0`.
 2. Move the **Unreleased** notes in `CHANGELOG.md` under the new version and bump `version` in `package.json`.
 3. Merge. GitHub Pages redeploys the website automatically.
-4. If any `apps-script/` file changed: `clasp push`, then in Apps Script **Deploy > Manage deployments > edit > New version > Deploy**.
+4. If any `apps-script/` file changed, the **Deploy Apps Script backend** workflow updates Google automatically (see below). Check it got a green tick in the **Actions** tab.
 5. Create a tag/release on GitHub: `v10.1.0`.
+
+## Backend deploys (automatic)
+
+The live Apps Script project runs **one file, `Code.gs`**, built from the separate files in `apps-script/`.
+When a change to `apps-script/` is merged into `main`, the workflow `.github/workflows/apps-script.yml`:
+
+1. checks the code for syntax errors,
+2. builds `Code.gs` with `scripts/build-apps-script.mjs` (same order as `.clasp.json.example`),
+3. uploads it with `clasp push` (the live `appsscript.json` settings are kept as they are),
+4. publishes a **new version of the existing web app deployment**, so the URL never changes.
+
+You can also run it by hand: **Actions > Deploy Apps Script backend > Run workflow**.
+
+**Never edit the code in the Apps Script editor** and never run `clasp push` from your computer: the next deploy would overwrite it.
+Make every change in `apps-script/` through a pull request.
+
+### One-time setup (the owner does this once)
+
+1. Turn on the Apps Script API: <https://script.google.com/home/usersettings> > **Google Apps Script API** > On.
+2. On your computer (needs Node.js): run `npx @google/clasp login` and sign in with the Google account that owns the project.
+   This creates the file `~/.clasprc.json`.
+3. Copy that file's contents (Mac: `pbcopy < ~/.clasprc.json`).
+4. GitHub > **Settings > Secrets and variables > Actions > New repository secret**: name `CLASPRC_JSON`, paste, **Add secret**.
+5. Delete the copy from your clipboard by copying something else.
+
+The secret is a Google login: anyone who can change this repository's workflows could use it. Keep the repository's collaborators to people you trust.
+To revoke it: <https://myaccount.google.com/permissions> > remove **clasp**.
 
 ## Hotfixes (production is broken)
 
