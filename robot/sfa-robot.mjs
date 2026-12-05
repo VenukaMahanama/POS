@@ -102,4 +102,7 @@ async function main() {
   if (r.added.length) notify(r.added.length + ' new Kelani invoice(s) added to POS > Invoices' + (r.unpriced.length ? ' (' + r.unpriced.length + ' item(s) need a price)' : '') + '. Press Receive when the goods arrive.');
   if (r.failed.length) notify('Some invoices could not be added: ' + r.failed.join(' | '));
 }
-main().catch(e => { log('ERROR: ' + e.message); notify('Could not update invoices: ' + e.message); process.exitCode = 1 });
+// Runs once and ends. If the SFA site hangs, it stops itself after 10 minutes (and tries again tomorrow at 4 pm).
+const guard = setTimeout(() => { log('ERROR: stopped after 10 minutes (the SFA site did not answer)'); notify('Stopped: the SFA site did not answer. It will try again tomorrow at 4 pm.'); process.exit(1) }, 10 * 60 * 1000);
+main().catch(e => { log('ERROR: ' + e.message); notify('Could not update invoices: ' + e.message); process.exitCode = 1 })
+  .finally(() => { clearTimeout(guard); log('Finished: robot closed until the next run.') });

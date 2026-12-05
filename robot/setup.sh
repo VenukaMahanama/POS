@@ -51,6 +51,8 @@ cat > "$PLIST" <<PL
   <key>Label</key><string>$LABEL</string>
   <key>ProgramArguments</key><array><string>$NODE</string><string>$DIR/sfa-robot.mjs</string></array>
   <key>WorkingDirectory</key><string>$DIR</string>
+  <key>RunAtLoad</key><false/>
+  <key>KeepAlive</key><false/>
   <key>StartCalendarInterval</key><dict><key>Hour</key><integer>$HOUR</integer><key>Minute</key><integer>0</integer></dict>
   <key>EnvironmentVariables</key><dict><key>PATH</key><string>$(dirname "$NODE"):/usr/bin:/bin:/usr/sbin:/sbin</string></dict>
   <key>StandardOutPath</key><string>$DIR/launchd.log</string>

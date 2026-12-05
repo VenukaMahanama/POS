@@ -1,6 +1,8 @@
 # SFA invoice robot (runs on the shop Mac)
 
-Every day at **4:00 pm** this robot:
+Every day at **4:00 pm** this robot starts, does the job below, closes its browser and **ends completely** (about 20–60 seconds). Nothing runs in the background between runs; macOS only remembers to start it again the next day at 4 pm. If the SFA site hangs, it stops itself after 10 minutes.
+
+Each run:
 
 1. logs in to the **KCL SFA** site (`http://kclsfa.acl.lk:8796`) with the username and password saved in the Mac's **Keychain**,
 2. opens **Inventory Management > Confirm Received Stock** and reads the invoices of the **last 7 days** (invoice number, item code, item, quantity),
