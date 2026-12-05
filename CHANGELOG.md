@@ -6,6 +6,20 @@ Format based on [Keep a Changelog](https://keepachangelog.com), versions follow 
 ## [Unreleased]
 
 ### Added
+- **Customer statement** (Customers > profile > 🖨 Statement): what the customer owes, split by how late it is, every open bill and cheque, and payments received in the last 90 days.
+- **Ageing report** (Cheques & Credits > 🖨 Ageing report): every customer's balance split into not yet due / 1-30 / 31-60 / 61-90 / over 90 days.
+- **No reorder** option on products: the item never shows as low stock.
+- **Order suggestions** on Low Stock: enough to last 7-60 days at the last 30 days' selling speed; "Order all" uses them.
+- **Price change history**: every selling-price and cost change is recorded (new `PriceChanges` sheet) and shown in the product's history.
+- **Yearly archive** (Settings): moves sales older than 1 January of last year to a separate Archive spreadsheet, after a full backup; never moves a sale that still has money owed.
+- **Installable app**: the POS can be installed from Chrome/Edge (address bar > Install) and opens without internet.
+
+### Changed
+- `?v=` cache numbers are set automatically on every deploy.
+- `Config.gs` default settings no longer contain the business's own details.
+- Database schema `r8`: `Products.noReorder` column, `PriceChanges` sheet (added automatically).
+
+### Added
 - **Automatic backend deploys**: merging `apps-script/` changes into `main` builds `Code.gs`, uploads it with clasp and publishes a new version of the existing web app (`.github/workflows/apps-script.yml`). Needs the `CLASPRC_JSON` secret once.
 - `scripts/build-apps-script.mjs` and `npm run build:backend`.
 

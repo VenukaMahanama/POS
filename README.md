@@ -120,6 +120,10 @@ Note: the website calls the Web App URL in `js/config.js`, so anyone who opens t
 | Stock, product history | `js/products.js` + `apps-script/Products.gs` |
 | Sales (create, edit, delete) | `js/sales.js` + `apps-script/Sales.gs` |
 | Sheet columns (add a field) | `apps-script/Config.gs` (add the column at the END, then change `SCHEMA_VER` in `Core.gs`) |
+| Customer statement, ageing report | `printStatement()` / `printAgeing()` in `js/reports.js` |
+| Low stock rule, order suggestions | `isLowP()` / `lowSugg()` in `js/dashboard.js` + `isLow_()` in `Products.gs` |
+| Price change history | `logPrice_()` in `apps-script/Products.gs` |
+| Yearly archive | `archiveOldSales_()` in `apps-script/Settings.gs` + `drawArchive()` in `js/settings.js` |
 | Adding a new backend action | write the function, then add it to `actions_()` in `Api.gs` (and to `CASHIER_ACTIONS` in `Auth.gs` if cashiers may use it) |
 
 ## 7. Problems
@@ -129,7 +133,7 @@ Note: the website calls the Web App URL in `js/config.js`, so anyone who opens t
 - **Blank page or red errors:** press `F12` > *Console*. A file that does not load usually means the folder was opened one level too high; open the folder that contains `index.html`.
 - **Log-in asks again and again:** the Web App access must be **Anyone**.
 - **Wrong dates or times:** set the same time zone in *Project Settings* of Apps Script and in `appsscript.json`.
-- **Old page after an update:** hard refresh with `Ctrl+Shift+R` (the script links end with `?v=11`; change the number to force an update).
+- **Old page after an update:** hard refresh with `Ctrl+Shift+R`. (Every deploy changes the `?v=` links automatically.)
 
 ## 8. Speed notes
 
