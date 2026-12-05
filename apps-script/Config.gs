@@ -36,11 +36,12 @@ const BOOL_KEYS = ['taxEnabled', 'receiptShowAddress', 'receiptShowPhone', 'rece
 const PAY = ['Cash', 'Card', 'Cheque', 'Credit', 'Bank Transfer', 'Other'];
 const PAY_TYPES = ['Cheque', 'Credit'];
 const ORDER_STATUS = ['Ordered', 'Received', 'Cancelled', 'Closed'];
-// Initial business configuration. Seeded into the Settings sheet once; edit later from the POS Settings page.
+// Starting values for a NEW database only (written once into the Settings sheet; existing values are never replaced).
+// Your real business details live in the Settings sheet and are changed on the POS Settings page, not here.
 const DEFAULTS = {
-  businessName: 'CEYLON VOLT DISTRIBUTOR', businessCategory: 'Distribution Agency', currency: 'LKR', currencySymbol: 'Rs',
-  address: '96/A Janaraja Rd,Waharaja Watte,Matara,Sri Lanka', city: 'Matara', country: 'Sri Lanka', phone: '0715958068',
-  email: 'ceylonvoltdistributor@gmail.com', website: '', businessSiteUrl: 'http://kclsfa.acl.lk:8796/Reports/ReportPrint.aspx', logo: 'https://i.ibb.co/yBgr6Jts/Ceylon-Volt-Distributor-Logo-1.png',
+  businessName: '', businessCategory: '', currency: 'LKR', currencySymbol: 'Rs',
+  address: '', city: '', country: 'Sri Lanka', phone: '',
+  email: '', website: '', businessSiteUrl: '', logo: '',
   primaryColor: '#71a5d6', taxEnabled: 'false', taxRate: '0', receiptFooter: 'Thank You !',
   receiptShowAddress: 'true', receiptShowPhone: 'true', receiptShowEmail: 'false', receiptShowLogo: 'true'
 };

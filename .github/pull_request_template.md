@@ -18,6 +18,5 @@
 ## Checklist
 
 - [ ] Tested on the local site (`npm start`) against the test backend
-- [ ] Cache version (`?v=`) in `index.html` bumped if JS/CSS changed
 - [ ] `CHANGELOG.md` updated under **Unreleased**
 - [ ] No secrets, passwords or personal data added

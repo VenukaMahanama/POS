@@ -97,4 +97,4 @@ We use [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`.
 
 - Never commit `.clasp.json`, passwords, or customer data.
 - Changing Sheet columns: add new columns at the **end** in `Config.gs` and bump `SCHEMA_VER` in `Core.gs`.
-- After changing JS/CSS, bump the `?v=` number in `index.html` so browsers load the new files.
+- You do not need to change the `?v=` numbers in `index.html`: every deploy replaces them automatically.
