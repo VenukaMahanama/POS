@@ -105,7 +105,7 @@ function dashboardFull_(d) {
   const rows = receiptRows_(d, d), col = collectSum_(rows);
   col.items = rows;
   const prods = readAll_('Products').filter(isAct_);
-  const low = prods.filter(function (p) { return p.stock < p.lowStockLimit; }).map(pub_);
+  const low = prods.filter(isLow_).map(pub_);
   const day = {
     date: d, orders: sales.length, sales: r2_(total), cashSales: r2_(cash), creditSales: r2_(credit), chequeSales: r2_(cheque), otherSales: r2_(other),
     refunds: r2_(refunds), collections: col, cashIn: r2_(cash + col.cash - refunds),
@@ -162,7 +162,7 @@ function reports_(p) {
     series: rows, payments: pay,
     bestSellers: Object.keys(best).map(function (k) { return best[k]; }).sort(function (a, b) { return b.quantity - a.quantity; }),
     expensesByCategory: expBy,
-    lowStock: readAll_('Products').filter(function (x) { return isAct_(x) && x.stock < x.lowStockLimit; }).map(pub_)
+    lowStock: readAll_('Products').filter(function (x) { return isAct_(x) && isLow_(x); }).map(pub_)
   };
 }
 

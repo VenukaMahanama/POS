@@ -23,7 +23,7 @@ function setupDatabase() {
 }
 
 /* ---------- helpers ---------- */
-const SCHEMA_VER = 'r7'; // change this text whenever columns are added, so every sheet is upgraded once, automatically
+const SCHEMA_VER = 'r8'; // change this text whenever columns are added, so every sheet is upgraded once, automatically
 function ensureDb_() {
   // SPEED: the sheet-by-sheet check is slow, so once it passes we remember that for 30 minutes.
   const cache = CacheService.getScriptCache(), flag = 'dbok_' + SCHEMA_VER;

@@ -18,13 +18,20 @@ async function vDash(){
  '<div class="row" style="margin-top:12px"><button class="btn alt" onclick="go(\'dayclose\')">🧮 End-of-day closing</button></div>'}
 
 /* ---- low stock ---- */
-function lowList(){return S.products.filter(p=>Number(p.stock)<Number(p.lowStockLimit))}
+const isLowP=p=>!bool(p.noReorder)&&Number(p.stock)<Number(p.lowStockLimit);
+function lowList(){return S.products.filter(isLowP)}
 function setBadge(v,n){const e=$('#nb-'+v);if(e){e.textContent=n;e.style.display=n>0?'':'none'}}
 function lowBadge(){setBadge('lowstock',lowList().length)}
-function vLow(){const L=lowList().sort((a,b)=>soldQty(b.id)-soldQty(a.id)||String(a.name).localeCompare(String(b.name))),ad=isAdmin();
- $('#app').innerHTML='<div class="row"><div class="card" style="flex:3;margin:0"><b>'+L.length+'</b> product(s) below their low-stock limit</div>'+(ad&&L.length?'<button class="btn" style="flex:none" onclick="orderFromLow()">Order all low stock</button>':'')+'</div><div class="card" style="margin-top:10px">'+
- (L.length?table(ad?['Product','Category','Stock','Limit','Sold','Cost','Price','']:['Product','Category','Stock','Limit','Sold','Price'],L.map(p=>{const b='<span class="badge '+(p.stock<=0?'bad':'warn')+'">'+p.stock+'</span>';return ad?[esc(p.name),esc(p.categoryName),b,p.lowStockLimit,soldQty(p.id)||'-',money(p.cost),money(p.price),'<button class="btn alt" onclick="orderFromLow(\''+esc(p.id)+'\')">Add to order</button>']:[esc(p.name),esc(p.categoryName),b,p.lowStockLimit,soldQty(p.id)||'-',money(p.price)]})):'<div class="empty">All products are well stocked.</div>')+'</div>'}
-function orderFromLow(id){(id?S.products.filter(p=>p.id===id):lowList()).forEach(p=>ordAdd(p.id,Math.max(1,Math.ceil(Number(p.lowStockLimit)*2-Number(p.stock)))));go('ordernew')}
+/* Order suggestion: enough to last "cover" days at the speed it sold in the last 30 days, and never less than the low-stock limit. */
+const LOW_DAYS=30;
+async function lowSales(){const c=S.low30;if(c&&Date.now()-c.t<300000)return c.d;const d=await api('getProductSales',{from:ymd(new Date(Date.now()-(LOW_DAYS-1)*864e5))}).catch(()=>({}));S.low30={t:Date.now(),d};return d}
+function lowSugg(p){const q=((S.low30&&S.low30.d[p.id])||{}).qty||0,day=q/LOW_DAYS,cov=Number(S.lowCover)||14,target=Math.max(Number(p.lowStockLimit)||0,Math.ceil(day*cov));return {q,day,sug:Math.max(0,Math.ceil(target-(Number(p.stock)||0)))}}
+async function vLow(){S.lowCover=S.lowCover||14;await lowSales();drawLow()}
+function drawLow(){const ad=isAdmin(),L=lowList().map(p=>Object.assign({p},lowSugg(p))).sort((a,b)=>b.day-a.day||String(a.p.name).localeCompare(String(b.p.name))),hid=S.products.filter(p=>bool(p.noReorder)&&Number(p.stock)<Number(p.lowStockLimit)).length;
+ $('#app').innerHTML='<div class="row"><div class="card" style="flex:3;margin:0"><b>'+L.length+'</b> product(s) below their low-stock limit'+(hid?' <span style="color:var(--m);font-size:13px">· '+hid+' item(s) marked “no reorder” are not shown</span>':'')+'</div>'+(ad&&L.length?'<div style="flex:none"><label style="margin:0">Order enough for</label><select id="lcov" onchange="S.lowCover=Number(this.value);drawLow()">'+[7,14,21,30,45,60].map(d=>'<option value="'+d+'"'+(Number(S.lowCover)===d?' selected':'')+'>'+d+' days</option>').join('')+'</select></div><button class="btn" style="flex:none;align-self:end" onclick="orderFromLow()">Order all low stock</button>':'')+'</div>'+
+ '<div style="color:var(--m);font-size:12.5px;margin:8px 2px 0">Suggested order = enough to last '+S.lowCover+' days at the speed each item sold in the last '+LOW_DAYS+' days (at least up to its low-stock limit). To hide an item for good, tick “No reorder” in its product.</div><div class="card" style="margin-top:10px">'+
+ (L.length?table(ad?['Product','Category','Stock','Limit','Sold ('+LOW_DAYS+' days)','Per day','Suggested order','Cost','Price','']:['Product','Category','Stock','Limit','Sold ('+LOW_DAYS+' days)','Per day','Suggested order'],L.map(x=>{const p=x.p,b='<span class="badge '+(p.stock<=0?'bad':'warn')+'">'+p.stock+'</span>',r=[esc(p.name),esc(p.categoryName),b,p.lowStockLimit,x.q||'-',x.day?(Math.round(x.day*10)/10):'-','<b>'+x.sug+'</b>'];return ad?r.concat([money(p.cost),money(p.price),'<button class="btn alt" onclick="orderFromLow(\''+esc(p.id)+'\')">Add to order</button>']):r})):'<div class="empty">All products are well stocked.</div>')+'</div>'}
+function orderFromLow(id){(id?S.products.filter(p=>p.id===id):lowList()).forEach(p=>ordAdd(p.id,Math.max(1,lowSugg(p).sug)));go('ordernew')}
 
 /* ---- orders (restock / purchase orders) ---- */
 const newOrd=()=>({supplier:'',notes:'',items:[]});

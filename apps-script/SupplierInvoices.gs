@@ -102,7 +102,9 @@ function receiveSupplierInvoice_(p) {
     order.forEach(function (k) {
       const g = grp[k], cost = r2_(g.net / g.qty), pr = bySku[k];
       if (pr) {
-        setRow_('Products', pr._row, Object.assign({}, pr, { stock: r2_(Number(pr.stock) + g.qty), cost: cost, price: upd ? r2_(g.unitPrice) : pr.price, updatedAt: ts }));
+        const np = Object.assign({}, pr, { stock: r2_(Number(pr.stock) + g.qty), cost: cost, price: upd ? r2_(g.unitPrice) : pr.price, updatedAt: ts });
+        setRow_('Products', pr._row, np);
+        logPrice_(pr, np, 'Supplier invoice ' + inv.invoiceNo);
         updated++;
       } else {
         let price = prices[g.code] === undefined ? g.unitPrice : Number(prices[g.code]); if (!isFinite(price) || price < 0) price = 0;

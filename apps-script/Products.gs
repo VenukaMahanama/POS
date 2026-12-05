@@ -8,8 +8,22 @@ function prodFrom_(p) {
     categoryId: cat ? cat.id : '', categoryName: cat ? cat.name : '',
     price: num_(p.price, 'Price'), cost: num_(p.cost, 'Cost'), stock: num_(p.stock, 'Stock'),
     lowStockLimit: num_(p.lowStockLimit === undefined || p.lowStockLimit === '' ? 5 : p.lowStockLimit, 'Low stock limit'),
-    imageUrl: safeUrl_(p.imageUrl)
+    imageUrl: safeUrl_(p.imageUrl),
+    noReorder: p.noReorder === true || p.noReorder === 'true' || p.noReorder === 'on'
   };
+}
+// An item marked "no reorder" never counts as low stock.
+function noReorder_(x) { return x.noReorder === true || String(x.noReorder).toUpperCase() === 'TRUE'; }
+function isLow_(x) { return !noReorder_(x) && Number(x.stock) < Number(x.lowStockLimit); }
+// Records a change of selling price and/or cost price. Nothing is written when the value did not change.
+function logPrice_(before, after, source) {
+  const ts = now_();
+  ['price', 'cost'].forEach(function (f) {
+    const a = r2_(before[f]), b = r2_(after[f]);
+    if (a === b) return;
+    appendRow_('PriceChanges', { id: uid_('H'), date: today_(), productId: before.id, sku: after.sku || before.sku, productName: after.name || before.name,
+      field: f, oldValue: a, newValue: b, source: str_(source, 120), changedBy: who_(), createdAt: ts });
+  });
 }
 function dupCheck_(d, id) {
   readAll_('Products').forEach(function (x) {
@@ -17,7 +31,7 @@ function dupCheck_(d, id) {
     if (d.sku && String(x.sku).toLowerCase() === d.sku.toLowerCase()) throw UErr('Another product already uses that SKU.');
   });
 }
-function getProducts_() { return readAll_('Products').filter(isAct_).map(function (x) { const o = pub_(x); if (!isAdmin_()) delete o.cost; return o; }); }
+function getProducts_() { return readAll_('Products').filter(isAct_).map(function (x) { const o = pub_(x); o.noReorder = noReorder_(x); if (!isAdmin_()) delete o.cost; return o; }); }
 function saveProduct_(p) {
   const d = prodFrom_(p); dupCheck_(d, '');
   const o = Object.assign({ id: uid_('P'), active: true, createdAt: now_(), updatedAt: now_() }, d);
@@ -34,6 +48,7 @@ function updateProduct_(p) {
   const r = findProduct_(p.id), d = prodFrom_(p); dupCheck_(d, r.id);
   const o = Object.assign({}, r, d, { updatedAt: now_() });
   setRow_('Products', r._row, o);
+  logPrice_(r, o, 'Edited in Products');
   return pub_(o);
 }
 function deleteProduct_(p) {
@@ -183,5 +198,8 @@ function getProductHistory_(p) {
   const out = { productId: pr.id, name: pr.name, sku: pr.sku, stock: cur, sold: r2_(sold), revenue: r2_(rev), received: r2_(received), pending: r2_(pending), lastSale: lastSale, lastReceived: lastRecv,
     customers: customers, ledger: ledger.slice(0, 400), earlier: r2_(bal), received_rows: recvRows };
   if (admin) out.profit = r2_(profit);
+  out.priceChanges = readAll_('PriceChanges').filter(function (c) { return c.productId === pr.id && (admin || c.field === 'price'); })
+    .map(function (c) { return { date: c.date, field: c.field, oldValue: Number(c.oldValue) || 0, newValue: Number(c.newValue) || 0, source: c.source, changedBy: c.changedBy, at: c.createdAt }; })
+    .sort(function (a, b) { return String(b.at).localeCompare(String(a.at)); });
   return out;
 }

@@ -3,7 +3,7 @@
 // (Products.barcode is no longer used; it stays empty so the columns after it keep their place.)
 const SCHEMAS = {
   Settings: ['key', 'value', 'updatedAt'],
-  Products: ['id', 'sku', 'barcode', 'name', 'categoryId', 'categoryName', 'price', 'cost', 'stock', 'lowStockLimit', 'imageUrl', 'active', 'createdAt', 'updatedAt'],
+  Products: ['id', 'sku', 'barcode', 'name', 'categoryId', 'categoryName', 'price', 'cost', 'stock', 'lowStockLimit', 'imageUrl', 'active', 'createdAt', 'updatedAt', 'noReorder'],
   Categories: ['id', 'name', 'description', 'active', 'createdAt', 'updatedAt'],
   Sales: ['id', 'invoiceId', 'customerId', 'customerName', 'subtotal', 'discount', 'tax', 'total', 'paymentMethod', 'itemCount', 'date', 'createdAt', 'returnDeduction', 'refund', 'editedAt', 'editedBy'],
   SaleItems: ['id', 'saleId', 'invoiceId', 'productId', 'productName', 'sku', 'quantity', 'unitPrice', 'unitCost', 'discount', 'lineTotal', 'createdAt', 'kind'],
@@ -26,7 +26,9 @@ const SCHEMAS = {
   DeletedSales: ['id', 'saleId', 'invoiceId', 'date', 'customerId', 'customerName', 'total', 'paymentMethod', 'reason', 'deletedBy', 'deletedAt', 'deletedDate', 'itemsJson'],
   StockAdjustments: ['id', 'date', 'productId', 'sku', 'productName', 'oldStock', 'newStock', 'change', 'type', 'reason', 'createdBy', 'createdAt'],
   DayClose: ['id', 'date', 'openingFloat', 'cashSales', 'cashFromSettlements', 'cashExpenses', 'expectedCash', 'countedCash', 'difference', 'note', 'closedBy', 'createdAt', 'updatedAt', 'cashRefunds'],
-  CustomerPrices: ['id', 'customerId', 'productId', 'productName', 'price', 'updatedAt']
+  CustomerPrices: ['id', 'customerId', 'productId', 'productName', 'price', 'updatedAt'],
+  // Every change of a product's selling price or cost price (who, when, from what to what)
+  PriceChanges: ['id', 'date', 'productId', 'sku', 'productName', 'field', 'oldValue', 'newValue', 'source', 'changedBy', 'createdAt']
 };
 // Columns stored as plain text so phone numbers, SKUs and dates are never reformatted by Sheets.
 const TEXT_COLS = ['id', 'key', 'value', 'sku', 'barcode', 'phone', 'date', 'invoiceId', 'saleId', 'productId', 'customerId', 'categoryId', 'createdAt', 'updatedAt', 'paidDate', 'receivedDate', 'chequeNo', 'orderNo', 'invoiceNo', 'sentDate', 'creditedDate', 'billDate', 'rejectedDate', 'deletedDate', 'deletedAt', 'paymentId', 'salt', 'hash', 'username', 'orderId'];
