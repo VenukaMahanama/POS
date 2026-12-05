@@ -11,7 +11,6 @@ function actions_() { // built on first use, so the order of the .gs files does 
   getSales: getSales_, createSale: createSale_,
   getExpenses: getExpenses_, saveExpense: saveExpense_, updateExpense: updateExpense_, deleteExpense: deleteExpense_,
   getDashboardData: dashboard_, getReports: reports_,
-  // NEW
   getPayments: getPayments_, rejectCheque: rejectCheque_, getDeletedSales: getDeletedSales_, getStockReport: getStockReport_, savePayment: savePayment_, markPayment: markPayment_,
   getOrders: getOrders_, saveOrder: saveOrder_, updateOrderStatus: updateOrderStatus_,
   getSupplierInvoices: getSupplierInvoices_, saveSupplierInvoice: saveSupplierInvoice_, receiveSupplierInvoice: receiveSupplierInvoice_, setInvoiceDates: setInvoiceDates_, deleteSupplierInvoice: deleteSupplierInvoice_,
@@ -54,19 +53,13 @@ function handle_(action, payload) {
     if (mayWrite) bumpDbVer_(); // something may have been saved: throw away every cached copy
   }
 }
-function out_(o, cb) {
-  const t = JSON.stringify(o);
-  if (cb && /^[A-Za-z0-9_.]+$/.test(cb)) return ContentService.createTextOutput(cb + '(' + t + ')').setMimeType(ContentService.MimeType.JAVASCRIPT);
-  return ContentService.createTextOutput(t).setMimeType(ContentService.MimeType.JSON);
+function out_(o) {
+  return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
 }
-// GET: connection check, or JSONP read-only fallback.
-function doGet(e) {
-  const p = (e && e.parameter) || {};
-  if (!p.action) return out_({ success: true, data: 'POS backend is running.' }, p.callback);
-  let pl = {};
-  try { pl = p.payload ? JSON.parse(p.payload) : {}; } catch (x) { return out_({ success: false, error: 'Bad request.' }, p.callback); }
-  if (p.action.indexOf('get') !== 0) return out_({ success: false, error: 'Changes must be sent with POST.' }, p.callback);
-  return out_(handle_(p.action, pl), p.callback);
+// GET: connection check only. Every request (reads and changes) is sent with POST,
+// so the login token never appears in a web address.
+function doGet() {
+  return out_({ success: true, data: 'POS backend is running.' });
 }
 // POST: body is JSON text {action, payload}.
 function doPost(e) {

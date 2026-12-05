@@ -12,7 +12,7 @@ const isAdmin=()=>!!(S.user&&S.user.role==='Admin');
 const CASH_NAV=['dashboard','pos','products','lowstock','sales','customers','payments'],CASH_VIEWS=CASH_NAV.concat(['custprofile','dayclose']);
 const RCSS='.rc{font:13px/1.4 monospace;max-width:300px;margin:auto;color:#000}.rc h2{text-align:center;margin:4px 0;font-size:16px}.ctr{text-align:center}.rc table{width:100%;border-collapse:collapse}.rc td{white-space:normal;border:0;padding:2px 0}.rc hr{border:0;border-top:1px dashed #000;margin:8px 0}.rc .r{text-align:right}';
 const SF=[['businessName','Business name','text'],['businessCategory','Business category','text'],['currency','Currency code (e.g. LKR)','text'],['currencySymbol','Currency symbol (e.g. Rs)','text'],['address','Address','text'],['city','City','text'],['country','Country','text'],['phone','Phone','text'],['email','Email','email'],['website','Website','text'],['businessSiteUrl','Business site link (opens in a new tab)','text'],['logo','Logo URL','text'],['primaryColor','Primary color','color'],['taxEnabled','Tax enabled','bool'],['taxRate','Tax rate (%)','number'],['receiptFooter','Receipt footer','text'],['receiptShowAddress','Receipt: show address','bool'],['receiptShowPhone','Receipt: show phone','bool'],['receiptShowEmail','Receipt: show email','bool'],['receiptShowLogo','Receipt: show logo','bool']];
-const NAV=[['dashboard','Dashboard','🏠'],['pos','POS','🧾'],['orders','Orders','📝'],['invoices','Invoices','📥'],['products','Products','📦'],['lowstock','Low Stock','⚠️'],['categories','Categories','🗂️'],['sales','Sales','📈'],['customers','Customers','👤'],['payments','Cheques & Credits','💳'],['expenses','Expenses','💲'],['reports','Reports','📊'],['assistant','Assistant','🤖'],['settings','Settings','⚙️']];
+const NAV=[['dashboard','Dashboard','🏠'],['pos','POS','🧾'],['orders','Orders','📝'],['invoices','Invoices','📥'],['products','Products','📦'],['lowstock','Low Stock','⚠️'],['categories','Categories','🗂️'],['sales','Sales','📈'],['customers','Customers','👤'],['payments','Cheques & Credits','💳'],['expenses','Expenses','💲'],['reports','Reports','📊'],['settings','Settings','⚙️']];
 
 /* ---- api ---- */
 async function api(action,payload={}){
@@ -20,16 +20,10 @@ async function api(action,payload={}){
  payload=Object.assign({},payload,{token:S.token||''});
  let r;
  try{const res=await fetch(GOOGLE_SCRIPT_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,payload})});r=await res.json()}
- catch(e){if(action.indexOf('get')!==0)throw new Error('Could not reach the server. Check your internet, then check whether the change was saved before retrying.');r=await jsonp(action,payload)}
+ catch(e){throw new Error(action.indexOf('get')===0?'Could not reach the server. Check your internet and try again.':'Could not reach the server. Check your internet, then check whether the change was saved before retrying.')}
  if(r&&r.error==='LOGIN_REQUIRED'){if(S.token){S.token='';ss.del('tok');ss.del('usr');showLogin()}throw new Error('Please log in again.')}
  if(!r||!r.success)throw new Error((r&&r.error)||'Request failed.');
  return r.data}
-function jsonp(action,payload){return new Promise((ok,no)=>{
- const cb='cb'+Date.now()+Math.floor(Math.random()*1e4),sc=document.createElement('script');
- const done=()=>{clearTimeout(t);delete window[cb];sc.remove()};
- const t=setTimeout(()=>{done();no(new Error('Cannot reach the server. Check the Web App URL and your internet.'))},20000);
- window[cb]=d=>{done();ok(d)};sc.onerror=()=>{done();no(new Error('Cannot reach the server. Check the Web App URL.'))};
- sc.src=GOOGLE_SCRIPT_URL+'?action='+encodeURIComponent(action)+'&payload='+encodeURIComponent(JSON.stringify(payload))+'&callback='+cb;document.head.appendChild(sc)})}
 async function run(b,f){if(b)b.disabled=true;try{await f()}catch(e){toast(e.message||'Something went wrong.','err')}finally{if(b)b.disabled=false}}
 
 /* ---- ui helpers ---- */

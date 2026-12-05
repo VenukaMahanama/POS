@@ -1,5 +1,5 @@
 // POS · Returns.gs — customer returns sent back to the supplier
-/* ---------- returns (NEW) ---------- */
+/* ---------- returns ---------- */
 // A customer returns a faulty item -> we give a good one from our stock -> the returned item is kept here
 // until it is sent to the company -> the company gives credit (cost deduction on an invoice, or free items).
 const RET_TYPES = ['Deduction', 'Free items'];

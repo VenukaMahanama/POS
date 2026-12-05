@@ -4,7 +4,7 @@ function prodFrom_(p) {
   const cid = str_(p.categoryId, 40);
   const cat = readAll_('Categories').filter(function (c) { return c.id === cid; })[0];
   return {
-    sku: str_(p.sku, 40), barcode: str_(p.barcode, 60), name: str_(p.name, 120, true, 'Product name'),
+    sku: str_(p.sku, 40), barcode: '', name: str_(p.name, 120, true, 'Product name'),
     categoryId: cat ? cat.id : '', categoryName: cat ? cat.name : '',
     price: num_(p.price, 'Price'), cost: num_(p.cost, 'Cost'), stock: num_(p.stock, 'Stock'),
     lowStockLimit: num_(p.lowStockLimit === undefined || p.lowStockLimit === '' ? 5 : p.lowStockLimit, 'Low stock limit'),
@@ -15,7 +15,6 @@ function dupCheck_(d, id) {
   readAll_('Products').forEach(function (x) {
     if (!isAct_(x) || x.id === id) return;
     if (d.sku && String(x.sku).toLowerCase() === d.sku.toLowerCase()) throw UErr('Another product already uses that SKU.');
-    if (d.barcode && String(x.barcode) === d.barcode) throw UErr('Another product already uses that barcode.');
   });
 }
 function getProducts_() { return readAll_('Products').filter(isAct_).map(function (x) { const o = pub_(x); if (!isAdmin_()) delete o.cost; return o; }); }
@@ -66,7 +65,7 @@ function saveCategory_(p) {
   return n;
 }
 
-/* ---------- stock adjustments / stocktake (NEW) ---------- */
+/* ---------- stock adjustments / stocktake ---------- */
 const ADJ_TYPES = ['Stocktake', 'Damaged', 'Lost', 'Found', 'Other'];
 function adjustStock_(p) {
   const lock = LockService.getScriptLock();
@@ -100,7 +99,7 @@ function getStockAdjustments_(p) {
     .sort(function (a, b) { return String(b.createdAt).localeCompare(String(a.createdAt)); }).slice(0, 300);
 }
 
-/* ---------- units sold per product (NEW) ---------- */
+/* ---------- units sold per product ---------- */
 // Used to sort products by best / least selling. Profit is only returned to Admin.
 function getProductSales_(p) {
   const from = str_(p.from, 10), to = str_(p.to, 10), ids = {};
@@ -119,7 +118,7 @@ function getProductSales_(p) {
   return out;
 }
 
-/* ---------- product history: who bought it, and every stock movement (NEW) ---------- */
+/* ---------- product history: who bought it, and every stock movement ---------- */
 function getProductHistory_(p) {
   const pr = findProduct_(str_(p.productId, 40, true, 'Product')), admin = isAdmin_();
   const sku = String(pr.sku || '').toLowerCase(), cur = Number(pr.stock) || 0;

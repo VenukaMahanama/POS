@@ -115,7 +115,7 @@ It covers: selling (day sales, credit, cheques), customer returns, collecting mo
 * Front end → back end: `POST` to `GOOGLE_SCRIPT_URL` with header `Content-Type: text/plain;charset=utf-8` (avoids CORS pre-flight) and body `JSON.stringify({ action, payload })`. The front end always adds `payload.token`.
 * Response (JSON): `{ "success": true, "data": ... }` or `{ "success": false, "error": "message" }`.
 * If `error === "LOGIN_REQUIRED"` the front end clears the session and shows the login screen.
-* `GET` is only a connection check (`{success:true,data:"POS backend is running."}`) and a **JSONP fallback for read-only actions whose name starts with `get`** (`?action=getX&payload=<json>&callback=fn`). Any non-`get` action over GET returns "Changes must be sent with POST."
+* `GET` is only a connection check (`{success:true,data:"POS backend is running."}`). Every action, read or write, is sent with `POST`, so the login token never appears in a URL. (The old JSONP read fallback was removed in v10.1.)
 * Error handling on the server: errors thrown with the helper `UErr(message)` are shown to the user as-is; any other exception is logged and the user sees "Something went wrong. Please try again."
 * Front-end helper `run(button, fn)` disables the button, runs the async function, and shows any thrown error as a red toast.
 
@@ -191,7 +191,7 @@ One row per key; all values are text. Seeded defaults (Appendix C). Boolean keys
 `sku, name, categoryId, categoryName (copy of the category name, updated when the category is renamed), price (selling), cost, stock, lowStockLimit (default 5), imageUrl, active`.
 * Soft delete: `active=false`. Deleted products disappear from lists but old sales keep their names/costs.
 * SKU is unique (case-insensitive) among active products → "Another product already uses that SKU."
-* `barcode` column still exists in the sheet for compatibility but **is not used anywhere in the UI** (barcode scanning was deliberately removed).
+* `barcode` column still exists in the sheet only to keep the column positions; **it is not used anywhere** (the website and backend always leave it empty).
 * A product is **low on stock when `stock < lowStockLimit`** (strictly below; equal is NOT low).
 
 ### 4.3 Categories
@@ -436,7 +436,7 @@ All actions are called as `{action, payload}`. Role column: **O** = open (no log
 ### 7.1 Global look and behaviour
 
 * **Layout:** a dark navy sidebar (250 px, sticky, full height, gradient `#0b1d45 → #07122b`) and a content area with a white top bar (page title, 26 px, and on the right the **Business site** button [Admin], user name, role badge and **Logout** button) and the page body (`#app`, padding 20×24, max width 1400). Below 900 px wide the sidebar becomes a sticky top bar with a horizontally scrolling menu, the user chip is hidden, and the POS cart becomes a slide-up panel with a bottom bar.
-* **Sidebar (admin), in this exact order, with icons:** 🏠 Dashboard · 🧾 POS · 📝 Orders · 📥 Invoices · 📦 Products · ⚠️ Low Stock · 🗂️ Categories · 📈 Sales · 👤 Customers · 💳 Cheques & Credits · 💲 Expenses · 📊 Reports · 🤖 Assistant · ⚙️ Settings. Each (except Dashboard) shows a "›" chevron. Active item = rounded pill with a lighter gradient. Brand block at the top: logo (white rounded square), business name in small uppercase cyan (`#8fe3ff`), business category beneath. At the bottom a user chip "👤 username · Role" opens *My account* (change password, log out).
+* **Sidebar (admin), in this exact order, with icons:** 🏠 Dashboard · 🧾 POS · 📝 Orders · 📥 Invoices · 📦 Products · ⚠️ Low Stock · 🗂️ Categories · 📈 Sales · 👤 Customers · 💳 Cheques & Credits · 💲 Expenses · 📊 Reports · ⚙️ Settings. Each (except Dashboard) shows a "›" chevron. Active item = rounded pill with a lighter gradient. Brand block at the top: logo (white rounded square), business name in small uppercase cyan (`#8fe3ff`), business category beneath. At the bottom a user chip "👤 username · Role" opens *My account* (change password, log out).
 * **Red count badges** on sidebar items: Low Stock (number of low-stock products), Invoices (invoices not yet received), Cheques & Credits (bills due today or overdue).
 * **Hidden views reached from buttons** (they highlight their parent menu item and have their own page title): New Order (parent Orders), New Invoice (Invoices), Stock count / adjust (Products), Profit by product / customer (Reports), End-of-day closing (Sales), Customer profile (Customers), Edit sale (Sales).
 * **Components:** `card`, KPI cards (`.kpi` with gradient classes g0–g6, big value, label, faint emoji icon), `pill` (payment-type colours: Cash pink, Card blue, Cheque purple, Credit/Bank orange, Other green; red "Overdue", amber "Due today"/"Banking today"), `badge` (`warn` amber, `bad` red), tables inside a horizontally scrollable `.tw` wrapper with non-wrapping cells, `modal` (centered box, click outside closes), `toast` (auto-dismiss 3.5 s; red for errors, green for success), `combo` (text box with a scrollable suggestion list that closes when clicking elsewhere), accordion cards with ▸/▾ arrows.
@@ -518,8 +518,8 @@ List (date, category, amount, description, Edit/Delete) and an add/edit form: Ca
 From/To (default this month) + Group by Day/Week/Month + Show + **This month / Last month** buttons + "Profit by product / customer". Under that row two collapsible cards (`<details>`): **🖨 Print stock & balances report (PDF)** and **🖨 Print customer price list (PDF)** (5.18). Cards: Revenue, Orders, Cost of goods sold, Expenses, Estimated profit; a second row of cards: **Cash sales, Credit sales, Cheque sales, (Card / bank / other when > 0), Collections received**; Sales table with columns **Period, Orders, Sales, Cash, Credit, Cheque, Collected, Cost, Expenses, Profit** (profit green/red) and a bar per period; a **Collections received** card (Cash, Cheque, Bank transfer, Total with receipt count); Best-selling products (top 10); Payment methods; Expenses by category; **Remaining stock on the To date** (a table of items grouped by category: Item, Qty, Sell price, Value, a subtotal row per category and a Total stock value row; filled by `getStockReport{to, parts:['stock']}` after the page appears — the old Low-stock card is gone); footnote "Profit = sales (excluding tax) − cost of items sold (cost saved at the time of sale) − expenses. Cash / Credit / Cheque columns are the bill totals by payment type. Collected = money received on credit bills in that period (not added to sales or profit)."
 **Profit page:** From/To (default this month); KPIs Total profit and "Products sold below cost"; By-product table (qty, sales, cost, profit coloured green/red, margin %, "below cost" badge) and By-customer table.
 
-### 7.13 Assistant
-Five buttons that answer from the sheet data (no external AI): Sales today, Best sellers (last 90 days), Low stock, Not selling (no sales in 90 days), Sales summary (90 days).
+### 7.13 Assistant (removed)
+The Assistant page was removed in v10.1: its answers repeated the Dashboard and Reports.
 
 ### 7.14 Orders
 List: order no., date, supplier, items, order total, linked invoices, **Missing units** (red), status badge (Ordered / Missing items / Complete / Closed / Cancelled), **View** and **Check invoices**. **+ New order** opens the builder (see 5.13) with supplier, notes, product search, editable actual price and quantity, live margin and totals, **Save order**, **Print list**, Cancel. **Check invoices** modal: invoices linked, status, missing/extra units, table (Product, Ordered, On invoices, Missing, Extra, Note — a note box appears for missing items and saves on change), buttons "Accept shortage and close order" / "Reopen order".
@@ -636,7 +636,7 @@ The importer turns text from a supplier PDF into invoice objects. Two printed fo
 * **Deleting an invoice or a product never deletes product details**; only stock is reversed. Products are only removed by Admin with the Delete button on the Products page.
 * **Supplier invoice "unit price" is the selling price**; cost is that price after the trade discount (VAT-inclusive prices are used as printed).
 * **Returns are handled inside the bill** (replacement is a free line in the same sale), not as a separate refund system.
-* **The assistant is a set of local summaries**, not an external AI.
+* **No Assistant page** (removed in v10.1).
 * **Product history never changes stock**; the running balance is worked backwards from the current stock, and anything it cannot explain is shown as one "before the records" line instead of being guessed.
 * No barcode scanning, no WhatsApp/SMS, no Sinhala/Tamil receipts (declined features).
 
@@ -2407,7 +2407,7 @@ POS/
 ├─ js/suppliers.js       supplier invoices (+dates), returns to supplier
 ├─ js/sales.js           sales list, edit sale, delete sale (reason), end-of-day closing
 ├─ js/customers.js       customers, customer profile
-├─ js/reports.js         profit, expenses, reports, PDF printing (summary + price list), assistant
+├─ js/reports.js         profit, expenses, reports, PDF printing (summary + price list)
 ├─ js/settings.js        settings, users, backups
 ├─ js/main.js            const V = {menu name: screen function}; init();   (must be loaded LAST)
 ├─ apps-script/

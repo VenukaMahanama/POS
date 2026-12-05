@@ -1,5 +1,5 @@
 // POS · Payments.gs — cheques and credits, receiving payments, rejected cheques
-/* ---------- cheques & credits (NEW) ---------- */
+/* ---------- cheques & credits ---------- */
 // A cheque or credit bill. paidAmount is how much has been received so far (credit bills can be paid in parts).
 function payPaid_(x) { const v = Number(x.paidAmount); if (x.paidAmount !== '' && x.paidAmount !== undefined && isFinite(v)) return v; return x.status === 'Paid' ? (Number(x.amount) || 0) : 0; }
 function payNorm_(x) {

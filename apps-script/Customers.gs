@@ -20,7 +20,7 @@ function saveCustomer_(p) {
   return n;
 }
 
-/* ---------- purchases per customer (NEW) ---------- */
+/* ---------- purchases per customer ---------- */
 function getCustomerSales_(p) {
   const from = str_(p.from, 10), to = str_(p.to, 10), out = {};
   readAll_('Sales').forEach(function (s) {
@@ -32,7 +32,7 @@ function getCustomerSales_(p) {
   return out;
 }
 
-/* ---------- customer special prices (NEW) ---------- */
+/* ---------- customer special prices ---------- */
 function getCustomerPrices_(p) {
   const cid = str_(p.customerId, 40, true, 'Customer');
   return readAll_('CustomerPrices').filter(function (x) { return x.customerId === cid; }).map(pub_);

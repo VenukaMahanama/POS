@@ -5,6 +5,12 @@ Format based on [Keep a Changelog](https://keepachangelog.com), versions follow 
 
 ## [Unreleased]
 
+### Removed
+- **Assistant page**: its five buttons repeated the Dashboard and Reports.
+- **JSONP read fallback**: the website no longer retries reads with a GET request that put the login token in the web address. All requests use POST. *(Backend change: redeploy Apps Script.)*
+- **Barcode**: the backend no longer reads or checks barcodes. The empty `barcode` column stays in the Products sheet so the other columns keep their position.
+- Leftover `NEW` developer comments in the backend code.
+
 ### Changed
 - Repository reorganised: removed the duplicate `POS/` folder, moved `.vscode/` to the root.
 - GitHub Pages now publishes only the website files (not `apps-script/` or `docs/`).

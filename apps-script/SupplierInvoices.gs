@@ -1,5 +1,5 @@
 // POS · SupplierInvoices.gs — supplier invoices (import, receive stock, dates) and supplier payments
-/* ---------- supplier invoices (NEW) ---------- */
+/* ---------- supplier invoices ---------- */
 function getSupplierInvoices_() {
   return readAll_('SupplierInvoices').map(function (o) {
     const c = pub_(o);
@@ -162,7 +162,7 @@ function deleteSupplierInvoice_(p) {
   } finally { lock.releaseLock(); }
 }
 
-/* ---------- supplier payments (NEW) ---------- */
+/* ---------- supplier payments ---------- */
 const SUP_METHODS = ['Cheque', 'Bank Transfer'];
 function paySupplierInvoice_(p) {
   const lock = LockService.getScriptLock();

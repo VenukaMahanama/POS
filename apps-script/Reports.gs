@@ -1,5 +1,5 @@
 // POS · Reports.gs — dashboard by date, reports, profit, end-of-day closing, stock & balances report
-/* ---------- end of day closing (NEW) ---------- */
+/* ---------- end of day closing ---------- */
 function dayFigures_(date) {
   let cash = 0, credit = 0, cheque = 0, settled = 0, exp = 0, refunds = 0;
   readAll_('Sales').forEach(function (s) {
@@ -36,7 +36,7 @@ function getDayCloses_() {
   return readAll_('DayClose').map(pub_).sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); }).slice(0, 30);
 }
 
-/* ---------- profit by product / customer (NEW) ---------- */
+/* ---------- profit by product / customer ---------- */
 function getProfitReport_(p) {
   const from = str_(p.from, 10) || '0000-00-00', to = str_(p.to, 10) || '9999-99-99';
   const sales = {}; readAll_('Sales').forEach(function (s) { if (s.date >= from && s.date <= to) sales[s.id] = s; });

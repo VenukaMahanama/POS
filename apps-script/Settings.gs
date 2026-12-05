@@ -28,7 +28,7 @@ function saveSettings_(p) {
   return getSettings_();
 }
 
-/* ---------- backups (NEW) ---------- */
+/* ---------- backups ---------- */
 function backupNow_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const it = DriveApp.getFoldersByName('POS Backups'), folder = it.hasNext() ? it.next() : DriveApp.createFolder('POS Backups');

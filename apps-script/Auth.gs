@@ -1,5 +1,5 @@
 // POS · Auth.gs — login, users, roles (Admin / Cashier)
-/* ---------- login & roles (NEW) ---------- */
+/* ---------- login & roles ---------- */
 // Admin can do everything. Cashier can only use the actions listed in CASHIER_ACTIONS (and never sees costs).
 let CUR_ = null;
 const OPEN_ACTIONS = ['authStatus', 'login', 'setupAdmin'];

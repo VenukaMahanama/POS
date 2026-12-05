@@ -1,4 +1,4 @@
-/* POS · reports.js — Reports, profit, expenses, PDF printing (summary + price list), assistant */
+/* POS · reports.js — Reports, profit, expenses, PDF printing (summary + price list) */
 /* ---- profit by product / customer ---- */
 function vProfit(){const d=new Date();
  $('#app').innerHTML='<div class="row"><div><label>From</label><input type="date" id="pf1" value="'+ymd(new Date(d.getFullYear(),d.getMonth(),1))+'"></div><div><label>To</label><input type="date" id="pf2" value="'+ymd(d)+'"></div><button class="btn" style="flex:none;align-self:end" onclick="loadProfit()">Show</button><button class="btn alt" style="flex:none;align-self:end" onclick="go(\'reports\')">Back to reports</button></div><div id="pfr" style="margin-top:10px"></div>';loadProfit()}
@@ -72,15 +72,3 @@ function printPriceList(b){run(b,async()=>{const v=$('#pl_d').value,cid=$('#pl_c
 async function loadRS(){const el=$('#rs');if(!el)return;try{const to=$('#t').value,r=await api('getStockReport',{to,parts:['stock']});if($('#t').value!==to||!$('#rs'))return;const cats={};r.stock.forEach(x=>{(cats[x.category]=cats[x.category]||[]).push(x)});let gt=0,rows=[];
  Object.keys(cats).forEach(k=>{const L=cats[k],v=L.reduce((q,x)=>q+x.valueSell,0);gt+=v;rows.push(['<b>'+esc(k)+'</b>','','','<b>'+money(v)+'</b>']);L.forEach(x=>rows.push([esc(x.name),nf(x.qty),money(x.price),money(x.valueSell)]))});rows.push(['<b>Total stock value</b>','','','<b>'+money(gt)+'</b>']);
  el.innerHTML=r.stock.length?table(['Item','Qty','Sell price','Value'],rows):'<div class="empty">No stock on this date.</div>'}catch(e){el.innerHTML='<div class="empty">'+esc(e.message)+'</div>'}}
-
-/* ---- optional assistant (answers from your own sheet data; no external AI) ---- */
-function vAsst(){
- $('#app').innerHTML='<div class="card"><h3>Business assistant <span class="badge">optional</span></h3><p style="color:var(--m)">Answers come from your own sheet data. To add a real AI model later, create a Netlify Function that keeps the AI key on the server and receives only summary totals (never customer details).</p><div class="row">'+[['today','Sales today?'],['best','Best sellers?'],['low','Low stock?'],['slow','Not selling?'],['sum','Sales summary']].map(a=>'<button class="btn alt" onclick="ask(\''+a[0]+'\')">'+a[1]+'</button>').join('')+'</div><div id="ans" style="margin-top:12px"></div></div>'}
-function ask(k){run(null,async()=>{
- const d=await api('getDashboardData'),r=await api('getReports',{from:ymd(new Date(Date.now()-89*864e5)),to:ymd(new Date()),group:'month'});let h='';
- if(k==='today')h='Today you made '+d.todayOrders+' sale(s) totalling <b>'+money(d.todaySales)+'</b>.';
- if(k==='best')h=r.bestSellers.length?'Top sellers in the last 90 days:'+table(['Product','Qty'],r.bestSellers.slice(0,5).map(x=>[esc(x.name),x.quantity])):'No sales yet.';
- if(k==='low')h=d.lowStock.length?d.lowStock.map(p=>esc(p.name)+' ('+p.stock+' left)').join('<br>'):'Nothing is low on stock.';
- if(k==='slow'){const s={};r.bestSellers.forEach(x=>{s[x.productId]=1});const L=S.products.filter(p=>!s[p.id]);h=L.length?'No sales in the last 90 days:<br>'+L.map(p=>esc(p.name)).join('<br>'):'Every product has sold recently.'}
- if(k==='sum')h='Last 90 days: '+r.orders+' orders, revenue '+money(r.revenue)+', estimated profit '+money(r.estimatedProfit)+'. Today: '+money(d.todaySales)+' from '+d.todayOrders+' order(s). '+d.lowStockCount+' product(s) low on stock.';
- $('#ans').innerHTML=h})}

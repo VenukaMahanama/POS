@@ -1,5 +1,5 @@
 // POS · Orders.gs — purchase orders to suppliers
-/* ---------- purchase orders (NEW) ---------- */
+/* ---------- purchase orders ---------- */
 function orderCalc_(o, invs, prods) {
   let items = []; try { items = JSON.parse(o.itemsJson || '[]'); } catch (e) { items = []; }
   let notes = {}; try { notes = JSON.parse(o.missingNotes || '{}') || {}; } catch (e) { notes = {}; }
