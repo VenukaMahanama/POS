@@ -4,7 +4,7 @@ let ACTIONS_ = null;
 function actions_() { // built on first use, so the order of the .gs files does not matter
   if (ACTIONS_) return ACTIONS_;
   ACTIONS_ = {
-  getSettings: getSettings_, saveSettings: saveSettings_,
+  getBoot: getBoot_, getSettings: getSettings_, saveSettings: saveSettings_,
   getProducts: getProducts_, saveProduct: saveProduct_, updateProduct: updateProduct_, deleteProduct: deleteProduct_,
   getCategories: getCategories_, saveCategory: saveCategory_,
   getCustomers: getCustomers_, saveCustomer: saveCustomer_,

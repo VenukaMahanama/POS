@@ -1,5 +1,9 @@
 // POS · Settings.gs — business settings and daily backups
 /* ---------- settings ---------- */
+// Everything the POS needs to start, in ONE request (each request to Google costs about 1.5-2 seconds by itself).
+function getBoot_() {
+  return { settings: getSettings_(), products: getProducts_(), categories: getCategories_(), customers: getCustomers_(), prices: getCustomerPrices_({}) };
+}
 function getSettings_() {
   const o = {};
   readAll_('Settings').forEach(function (r) { o[r.key] = String(r.value); });
@@ -52,6 +56,8 @@ function setBackupTrigger_(p) {
   if (on) ScriptApp.newTrigger('dailyBackup').timeBased().everyDays(1).atHour(2).create();
   return getBackupInfo_();
 }
+// Run ONCE from the Apps Script editor (select installDailyBackup > Run) to switch the daily 2 AM backup on.
+function installDailyBackup() { return setBackupTrigger_({ enable: true }); }
 // Run this once from the Apps Script editor so Google asks you to allow Drive and triggers.
 function authorizeAll() { DriveApp.getRootFolder(); ScriptApp.getProjectTriggers(); return 'Authorized'; }
 

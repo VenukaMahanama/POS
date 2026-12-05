@@ -19,15 +19,17 @@ S.offline = false;
 
 /* ---- reads that work offline, answered from the copy on this device ---- */
 const OFF_READS = {
+  getBoot: d => ({ settings: d.settings, products: d.products, categories: d.categories, customers: d.customers, prices: d.prices || [] }),
   getSettings: d => d.settings, getProducts: d => d.products, getCategories: d => d.categories, getCustomers: d => d.customers,
   getCustomerPrices: (d, p) => (d.prices || []).filter(x => !p.customerId || x.customerId === p.customerId),
   getProductSales: () => ({}), getCustomerSales: () => ({}), getPayments: () => [], getSupplierInvoices: () => []
 };
 function offKeep(action, payload, r) { // keep the copy up to date with every successful read
   const k = { getSettings: 'settings', getProducts: 'products', getCategories: 'categories', getCustomers: 'customers' }[action];
-  if (!k && !(action === 'getCustomerPrices' && !payload.customerId)) return;
+  if (!k && action !== 'getBoot' && !(action === 'getCustomerPrices' && !payload.customerId)) return;
   const d = lsJ.get(OFF_DATA, {}) || {};
-  if (k) d[k] = r; else d.prices = r;
+  if (action === 'getBoot') ['settings', 'products', 'categories', 'customers', 'prices'].forEach(x => { d[x] = r[x] });
+  else if (k) d[k] = r; else d.prices = r;
   d.user = S.user; d.at = new Date().toISOString();
   lsJ.set(OFF_DATA, d);
   if (action === 'getCustomers') api('getCustomerPrices', {}).catch(() => {}); // all special prices, for offline selling
@@ -41,22 +43,75 @@ function offNextInv(date) {
   return 'INV-' + k + '-' + ('000' + n).slice(-4) + '-OFF';
 }
 
-/* ---- every request goes through here: online first, the device copy when there is no internet ---- */
+/* ---- SPEED: screens open at once from the last answer, then update ----
+   A read ("get…") that was answered before is shown straight away from memory / this device, and asked again in the
+   background when the saved answer is older than 15 seconds. If the new answer is different, the screen is redrawn
+   (or, if you already started typing or clicking on it, a small "New data" button appears instead).
+   After any change (a sale, a payment, an edit…) reads wait for Google again until they have been refreshed, so you never
+   see old figures right after saving something. */
+const SWR_FRESH = 15000, SWR_MAX = 300000, swrMem = new Map(), SWR_NOSTORE = { getBoot: 1, getSettings: 1, getProducts: 1, getCategories: 1, getCustomers: 1, getCustomerPrices: 1 };
+let swrLastWrite = 0;
+const swrKey = (a, p) => ((S.user && S.user.id) || '') + '|' + a + '|' + JSON.stringify(p || {});
+function swrGet(k, a) {
+  let e = swrMem.get(k);
+  if (!e && !SWR_NOSTORE[a]) { e = lsJ.get('swr:' + k, null); if (e) swrMem.set(k, e) }
+  return e;
+}
+function swrPut(k, a, d) {
+  const e = { t: Date.now(), d }; swrMem.set(k, e);
+  if (SWR_NOSTORE[a]) return;
+  const txt = JSON.stringify(e);
+  if (txt.length > SWR_MAX) return;
+  try { localStorage.setItem('swr:' + k, txt) } catch (x) { Object.keys(localStorage).filter(n => n.indexOf('swr:') === 0).forEach(n => localStorage.removeItem(n)) }
+}
+function swrRefresh(a, p, k, e) {
+  if (e.busy) return; e.busy = true; swrBusy(1);
+  apiOnline(a, p).then(r => { swrPut(k, a, r); offKeep(a, p, r); if (JSON.stringify(r) !== JSON.stringify(e.d)) swrChanged() })
+    .catch(() => {}).finally(() => { e.busy = false; swrBusy(-1) });
+}
+let swrN = 0;
+function swrBusy(n) { swrN = Math.max(0, swrN + n); let el = document.getElementById('swrbar');
+  if (!el) { el = document.createElement('div'); el.id = 'swrbar'; el.style.cssText = 'position:fixed;right:14px;bottom:12px;z-index:60;padding:5px 11px;border-radius:99px;background:#eef3f9;color:#3b4b5c;font:600 12px system-ui,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.12);display:none'; document.body.appendChild(el) }
+  el.textContent = '↻ updating…'; el.style.display = swrN ? '' : 'none' }
+function swrChanged() { // newer data arrived for the screen that is showing
+  if (!S.touched && !document.getElementById('modal')) { S.swrRedraw = true; render(); return }
+  let el = document.getElementById('swrnew');
+  if (!el) { el = document.createElement('button'); el.id = 'swrnew'; el.className = 'btn'; el.style.cssText = 'position:fixed;right:14px;bottom:46px;z-index:61;box-shadow:0 4px 14px rgba(0,0,0,.18)'; el.textContent = '↻ New data: tap to update'; el.onclick = () => { el.remove(); render() }; document.body.appendChild(el) }
+}
+const renderBase = render;
+render = function () { S.touched = false; const n = document.getElementById('swrnew'); if (n) n.remove(); const keep = S.swrRedraw, y = window.scrollY; S.swrRedraw = false; const r = renderBase.apply(this, arguments); if (keep) setTimeout(() => window.scrollTo(0, y), 0); return r };
+['input', 'change', 'click', 'keydown'].forEach(t => document.addEventListener(t, () => { S.touched = true }, true));
+
+/* ---- every request goes through here: saved answer first (reads), Google next, the device copy when there is no internet ---- */
 const apiOnline = api;
 api = async function (action, payload = {}) {
+  const read = action.indexOf('get') === 0, k = read ? swrKey(action, payload) : '', e = read ? swrGet(k, action) : null;
+  if (e && e.t > swrLastWrite && navigator.onLine !== false && !S.offline) {
+    if (Date.now() - e.t > SWR_FRESH) swrRefresh(action, payload, k, e);
+    return JSON.parse(JSON.stringify(e.d));
+  }
+  if (!read) swrLastWrite = Date.now();
   if (navigator.onLine !== false) {
     try {
       const r = await apiOnline(action, payload);
+      if (!read) swrLastWrite = Date.now();
       if (S.offline) { S.offline = false; offBar(); setTimeout(offSync, 500) }
+      if (read) swrPut(k, action, r);
       offKeep(action, payload, r); if (action === 'createSale') offSeq(r.invoiceId);
       return r;
-    } catch (e) { if (!isNetErr(e)) throw e }
+    } catch (x) { if (!isNetErr(x)) throw x }
   }
   if (!S.offline) { S.offline = true; offBar() }
   const d = lsJ.get(OFF_DATA, null), f = OFF_READS[action];
   if (f && d && d.products) return JSON.parse(JSON.stringify(f(d, payload) || []));
   throw new Error('No internet. Only the POS screen works offline.');
 };
+/* the copy used to open the POS instantly (same user only) */
+function bootSnap() {
+  const d = lsJ.get(OFF_DATA, null);
+  if (!d || !d.settings || !d.products || !d.customers || !d.user || !S.user || d.user.id !== S.user.id) return null;
+  return OFF_READS.getBoot(d);
+}
 
 /* ---- an offline sale: store it, print its receipt, take the stock off on this device ---- */
 function offSale(payload, x) {
@@ -97,7 +152,7 @@ async function offSync(force) {
             cheques: P.cheques ? (one ? [Object.assign({}, P.cheques[0], { amount: it.res.total })] : P.cheques) : undefined }));
           it.payDone = true; offPut(it);
         }
-        it.status = 'done'; it.err = ''; offPut(it); sent++;
+        it.status = 'done'; it.err = ''; offPut(it); sent++; swrLastWrite = Date.now();
       } catch (e) {
         if (isNetErr(e)) break;
         if (e.message === 'Please log in again.') break;

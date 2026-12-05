@@ -61,14 +61,19 @@ function acctForm(){if(!S.user)return;modal('<h3>My account</h3><p>'+esc(S.user.
 function chgPw(e){e.preventDefault();run(e.submitter,async()=>{await api('changePassword',{oldPassword:e.target.o.value,newPassword:e.target.n.value});closeModal();toast('Password changed','ok')})}
 async function start(){
  S.view='dashboard';renderNav();renderUsr();
- /* SPEED: settings and the three lists are requested together; the sales figures, due-cheque badge and invoice badge load in the background after the screen is already showing. */
- const pS=api('getSettings'),pL=Promise.all([api('getProducts'),api('getCategories'),api('getCustomers')]);pL.catch(()=>{});
- try{S.settings=await pS}catch(e){if(e.message!=='Please log in again.')$('#app').innerHTML='<div class="card"><h3>Cannot connect to the backend</h3><p>'+esc(e.message)+'</p></div>';return}
- applyBrand();
- if(!S.settings.businessName&&isAdmin()){S.view='settings';render();toast('Welcome! Enter your business details and save to begin.');return}
- try{const r=await pL;S.products=r[0];S.categories=r[1];S.customers=r[2];S.phist={};lowBadge()}catch(e){toast(e.message,'err')}
- render();
+ /* SPEED: the screen opens at once from the copy saved on this device (if any), then ONE request (getBoot) brings
+    settings, products, categories, customers and special prices; the screen is refreshed if anything changed. */
+ const snap=typeof bootSnap==='function'?bootSnap():null;
+ if(snap){bootApply(snap);if(!bootWelcome())render();
+  bootFetch().then(b=>{const ch=bootSig(b)!==bootSig(snap);bootApply(b);if(ch&&typeof swrChanged==='function')swrChanged()}).catch(e=>{if(e.message!=='Please log in again.')toast(e.message,'err')})}
+ else{let b;try{b=await bootFetch()}catch(e){if(e.message!=='Please log in again.')$('#app').innerHTML='<div class="card"><h3>Cannot connect to the backend</h3><p>'+esc(e.message)+'</p></div>';return}
+  bootApply(b);if(bootWelcome())return;render()}
  loadPSales();loadCSales();updDue();if(isAdmin())updInv()}
+/* one request; falls back to the four old ones if the backend was not updated yet */
+function bootFetch(){return api('getBoot').catch(e=>{if(e.message!=='Unknown action.')throw e;return Promise.all([api('getSettings'),api('getProducts'),api('getCategories'),api('getCustomers'),api('getCustomerPrices',{}).catch(()=>[])]).then(r=>({settings:r[0],products:r[1],categories:r[2],customers:r[3],prices:r[4]}))})}
+function bootApply(b){S.settings=b.settings||{};S.products=b.products||[];S.categories=b.categories||[];S.customers=b.customers||[];S.allPrices=b.prices||[];S.phist={};applyBrand();lowBadge()}
+const bootSig=b=>JSON.stringify([b.settings,b.products,b.categories,b.customers,b.prices]);
+function bootWelcome(){if(!S.settings.businessName&&isAdmin()){S.view='settings';render();toast('Welcome! Enter your business details and save to begin.');return true}return false}
 async function loadLists(){const r=await Promise.all([api('getProducts'),api('getCategories'),api('getCustomers')]);S.products=r[0];S.categories=r[1];S.customers=r[2];S.phist={};lowBadge()}
 /* loadAll reloads the three lists only. Sales figures (best sellers, customer totals) are loaded when a screen needs them. */
 async function loadAll(){await loadLists()}

@@ -5,6 +5,12 @@ Format based on [Keep a Changelog](https://keepachangelog.com), versions follow 
 
 ## [Unreleased]
 
+### Changed
+- **Faster screens**: a screen opened before shows at once from the last answer kept on the device and updates itself a moment later if anything changed ("↻ updating…" at the bottom right; if you already started typing, a "New data" button appears instead). Right after saving anything, screens wait for fresh data, so old figures are never shown after a change.
+- **Faster start**: the POS opens at once from the copy on the device; one request (`getBoot`) then brings settings, products, categories, customers and special prices instead of four.
+- Keep-warm trigger switched on (every 5 minutes); `installDailyBackup()` added to switch on the daily backup from the editor.
+
+
 ### Added
 - **Offline selling (one device)**: without internet the POS screen keeps working from a copy of products, customers, special prices and settings kept on the device. Sales are stored on the device, print with a normal invoice number ending in `-OFF` (e.g. `INV-20261206-0012-OFF`) and are sent automatically when the internet is back and someone is logged in. A sale can never be saved twice (each carries a unique `clientRef`). The POS can also start without internet ("Sell offline"). A bar at the bottom left shows offline / waiting / failed sales.
 - `getCustomerPrices` without a customer returns every special price (for the offline copy).
