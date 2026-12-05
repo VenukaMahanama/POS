@@ -217,6 +217,8 @@ function stockMovesAfter_(date) {
 /* The stock & balances report (Admin). p = {from, to, parts[], includeZero}. Balances are "as at" the `to` date; sales / collections / expenses cover from..to. */
 function getStockReport_(p) {
   const to = p.to ? checkDate_(p.to) : today_(), from = p.from ? checkDate_(p.from) : to.slice(0, 8) + '01';
+  const arch = (getSettings_().archivedBefore || '');
+  if (arch && to < arch) throw UErr('Sales before ' + arch + ' were moved to the archive file, so this report can only be made for ' + arch + ' or later.');
   const parts = Array.isArray(p.parts) ? p.parts : ['summary', 'stock', 'cheques', 'rejected', 'credit'];
   const has = function (k) { return parts.indexOf(k) > -1; };
   const out = { from: from, to: to, parts: parts }, sm = {};
