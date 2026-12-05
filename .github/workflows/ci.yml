@@ -26,6 +26,9 @@ jobs:
             node --check "$f"
           done
 
+      - name: Check robot script
+        run: node --check robot/sfa-robot.mjs && bash -n robot/setup.sh
+
       - name: Check Apps Script (.gs) files
         run: |
           mkdir -p /tmp/gs

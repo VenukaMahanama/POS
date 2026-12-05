@@ -5,6 +5,11 @@ Format based on [Keep a Changelog](https://keepachangelog.com), versions follow 
 
 ## [Unreleased]
 
+### Added
+- **SFA invoice robot** (`robot/`): on the shop Mac, every day at 4 pm, reads the last 7 days of invoices from KCL SFA > Confirm Received Stock and adds new ones to POS > Invoices as not received (prices/discounts from your records; duplicates skipped). Read-only on the SFA site. One-command setup with the SFA login in the Mac Keychain.
+- Backend action `importSfaInvoices`, usable only with the `ROBOT_KEY` script property (not with a normal login).
+
+
 ### Changed
 - **Faster screens**: a screen opened before shows at once from the last answer kept on the device and updates itself a moment later if anything changed ("↻ updating…" at the bottom right; if you already started typing, a "New data" button appears instead). Right after saving anything, screens wait for fresh data, so old figures are never shown after a change.
 - **Faster start**: the POS opens at once from the copy on the device; one request (`getBoot`) then brings settings, products, categories, customers and special prices instead of four.

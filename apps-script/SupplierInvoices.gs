@@ -55,6 +55,7 @@ function saveSupplierInvoice_(p) {
       vatAmount: Number(p.vat) > 0 ? num_(p.vat, 'VAT') : 0, salesperson: str_(p.salesperson, 60)
     };
     appendRow_('SupplierInvoices', o);
+    if (p.noNewProducts) return { id: o.id, invoiceNo: no, created: 0 }; // robot imports: unknown items are created (with your price) when you receive the invoice
     // Every item on the invoice must exist in Products. Missing ones are added now with stock 0; stock comes in when the invoice is received.
     const have = {}; readAll_('Products').forEach(function (x) { if (isAct_(x)) have[String(x.sku).toLowerCase()] = 1; });
     let created = 0;
@@ -203,4 +204,49 @@ function deleteSupplierPayment_(p) {
     sh_('SupplierPayments').deleteRow(pay._row);
     return { id: id };
   } finally { lock.releaseLock(); }
+}
+
+/* ---------- invoices read from the KCL SFA site by the robot on the shop Mac ----------
+   The SFA "Confirm Received Stock" page gives invoice number, item code, item name and quantity only.
+   Price and discount come from your own records: the last invoice for that item, otherwise the product's price and discount.
+   Invoices already in the POS are skipped. They are saved as NOT received: you press Receive when the goods arrive. */
+function sfaPrice_(code, invs, prodBySku) {
+  const k = String(code).toLowerCase(); let best = null, bd = '';
+  invs.forEach(function (v) {
+    let L = []; try { L = JSON.parse(v.itemsJson || '[]'); } catch (e) { L = []; }
+    L.forEach(function (i) { if (!i.free && String(i.code).toLowerCase() === k && (!best || String(v.date) >= bd)) { best = i; bd = String(v.date); } });
+  });
+  if (best) return { unitPrice: Number(best.unitPrice) || 0, disc: Number(best.discPct) || 0, uom: best.uom || 'Numbers', from: 'last invoice' };
+  const pr = prodBySku[k];
+  if (pr) {
+    const price = Number(pr.price) || 0, cost = Number(pr.cost) || 0;
+    return { unitPrice: price, disc: price > 0 && cost > 0 && cost < price ? Math.round((1 - cost / price) * 10000) / 100 : 0, uom: 'Numbers', from: 'product' };
+  }
+  return { unitPrice: 0, disc: 0, uom: 'Numbers', from: 'unknown' };
+}
+function importSfaInvoices_(p) {
+  const list = Array.isArray(p.invoices) ? p.invoices.slice(0, 50) : [];
+  const invs = readAll_('SupplierInvoices'), prodBySku = {};
+  readAll_('Products').forEach(function (x) { if (isAct_(x)) prodBySku[String(x.sku).toLowerCase()] = x; });
+  const have = {}; invs.forEach(function (v) { have[String(v.invoiceNo)] = 1; });
+  const out = { added: [], skipped: [], unpriced: [], failed: [] };
+  list.forEach(function (v) {
+    const no = str_(v.invoiceNo, 60);
+    if (!no) return;
+    if (have[no]) { out.skipped.push(no); return; }
+    const lines = (Array.isArray(v.lines) ? v.lines : []).filter(function (l) { return Number(l.qty) > 0 && str_(l.code, 60); });
+    if (!lines.length) { out.failed.push(no + ': no items'); return; }
+    let unp = 0;
+    const items = lines.map(function (l) {
+      const pz = sfaPrice_(l.code, invs, prodBySku), q = Number(l.qty);
+      if (pz.from === 'unknown') { unp++; out.unpriced.push(no + ' ' + l.code); }
+      return { code: str_(l.code, 60), description: str_(l.description, 200), qty: q, uom: pz.uom, unitPrice: pz.unitPrice, disc: pz.disc, amount: r2_(q * pz.unitPrice) };
+    });
+    try {
+      saveSupplierInvoice_({ invoiceNo: no, date: v.date || today_(), supplier: str_(v.supplier, 100) || 'Kelani Cables', payMethod: 'Cash', items: items, noNewProducts: true,
+        notes: 'Added automatically from KCL SFA (Confirm Received Stock). Prices and discounts were taken from your records' + (unp ? '; ' + unp + ' item(s) had no price: check before receiving' : '') + '.' });
+      have[no] = 1; out.added.push(no);
+    } catch (e) { out.failed.push(no + ': ' + (e && e.message || e)); }
+  });
+  return out;
 }

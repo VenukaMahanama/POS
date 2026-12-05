@@ -1,0 +1,10 @@
+{
+  "name": "pos-sfa-robot",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Reads new Kelani invoices from the KCL SFA site every day and adds them to the POS",
+  "dependencies": {
+    "playwright": "^1.50.0"
+  }
+}

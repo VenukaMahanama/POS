@@ -151,7 +151,11 @@ On the one device used for selling, the POS keeps working when the internet drop
 - If the browser was closed, open the POS: it offers **Sell offline** using the last saved data.
 - **Do not clear the browser's data** (history / site data) while sales are waiting.
 
-## 10. Install as an app
+## 10. Kelani invoices added automatically (robot)
+
+A small robot on the shop Mac reads new invoices from the KCL SFA site every day at 4 pm and adds them to **Invoices** (not received). See [`robot/README.md`](robot/README.md).
+
+## 11. Install as an app
 
 The site can be installed on a phone, tablet or computer so it opens full-screen with its own icon. It must be opened over **https** (GitHub Pages works) or on `localhost`.
 - **Android (Chrome):** menu **⋮ > Install app** (or *Add to Home screen*).

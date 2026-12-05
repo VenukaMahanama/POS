@@ -3,6 +3,7 @@
 // Admin can do everything. Cashier can only use the actions listed in CASHIER_ACTIONS (and never sees costs).
 let CUR_ = null;
 const OPEN_ACTIONS = ['authStatus', 'login', 'setupAdmin'];
+const ROBOT_ACTIONS = ['importSfaInvoices']; // only with the ROBOT_KEY (see Api.gs); never with a normal login
 const CASHIER_ACTIONS = ['getBoot', 'getSettings', 'getProducts', 'getCategories', 'getCustomers', 'saveCustomer', 'getSales', 'createSale', 'getDashboardData',
   'getPayments', 'rejectCheque', 'getReturns', 'saveReturn', 'getCustomerPrices', 'receiveCollection', 'getReceipts', 'getProductSales', 'getCustomerSales', 'getDayClose', 'saveDayClose', 'getDayCloses', 'changePassword', 'logout'];
 function isAdmin_() { return !!CUR_ && CUR_.role === 'Admin'; }
