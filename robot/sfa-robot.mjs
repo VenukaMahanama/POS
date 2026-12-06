@@ -30,15 +30,28 @@ function secret(account) {
 const mdy = d => (d.getMonth() + 1) + '/' + d.getDate() + '/' + d.getFullYear();          // the SFA site wants 12/4/2026
 const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 
-async function postback(page, action) { // every change on this ASP.NET page reloads the whole page: wait for that
-  await Promise.all([page.waitForNavigation({ waitUntil: 'load', timeout: 45000 }), action()]);
+async function postback(page, action, ms = 45000) { // every change on this ASP.NET page reloads the whole page: wait for that
+  await Promise.all([page.waitForNavigation({ waitUntil: 'load', timeout: ms }), action()]);
   await page.waitForTimeout(300);
 }
+async function tryPostback(page, action, ms) { try { await postback(page, action, ms); return true } catch (e) { return false } }
+async function shot(page, name) { try { await page.screenshot({ path: join(DIR, name + '.png'), fullPage: true }); writeFileSync(join(DIR, name + '.html'), await page.content()) } catch (e) { } }
+// The date boxes are DevExpress controls: they only react to real typing. Three ways, from the most human one.
 async function setDate(page, which, d) {
-  const sel = '#' + P + 'dtp' + which + 'Date_I', want = mdy(d);
-  if ((await page.inputValue(sel)) === want) return;
-  await page.click(sel, { clickCount: 3 }); await page.fill(sel, want);
-  await postback(page, () => page.press(sel, 'Enter'));
+  const id = P + 'dtp' + which + 'Date', sel = '#' + id + '_I', want = mdy(d);
+  if ((await page.inputValue(sel)) === want) { log('    ' + which + ' date already ' + want); return }
+  log('    ' + which + ' date -> ' + want);
+  await page.click(sel); await page.keyboard.press(process.platform === 'darwin' ? 'Meta+A' : 'Control+A'); await page.keyboard.press('Backspace');
+  await page.keyboard.type(want, { delay: 60 });
+  if (await tryPostback(page, () => page.keyboard.press('Enter'), 15000)) return;
+  log('      (Enter did not reload the page, trying Tab)');
+  if (await tryPostback(page, () => page.keyboard.press('Tab'), 15000)) return;
+  log('      (Tab did not reload the page, using the date control directly)');
+  const ok = await tryPostback(page, () => page.evaluate(([id, y, m, dd]) => {
+    const c = window[id]; if (c && c.SetDate) c.SetDate(new Date(y, m, dd));
+    if (window.aspxETextChanged) window.aspxETextChanged(id); else if (window.ASPx && ASPx.ETextChanged) ASPx.ETextChanged(id);
+  }, [id, d.getFullYear(), d.getMonth(), d.getDate()]), 20000);
+  if (!ok) { await shot(page, 'error-date'); throw new Error('The ' + which + ' date could not be set on the SFA page (screenshot: error-date.png).') }
 }
 async function readRows(page) {
   return page.$$eval('#' + P + 'dgstkReceivd_DXMainTable tr', trs => trs.map(tr => {
@@ -53,7 +66,7 @@ async function sfaLogin(page) {
   await page.goto(BASE + '/Login.aspx', { waitUntil: 'load' });
   await page.fill('#txtUsername, input[type="text"]', user);
   await page.fill('#txtpassword, input[type="password"]', pass);
-  await postback(page, () => page.click('#btnOK, input[type="submit"], button[type="submit"]'));
+  if (!(await tryPostback(page, () => page.click('#btnOK, input[type="submit"], button[type="submit"]'), 45000))) { await shot(page, 'error-login'); throw new Error('The SFA site did not answer after Log In (screenshot: error-login.png).') }
   if (/Login\.aspx/i.test(page.url()) && await page.$('#txtpassword, input[type="password"]')) {
     const msg = (await page.innerText('body').catch(() => '')).split('\n').map(t => t.trim())
       .filter(t => t && !/^(SALES FORCE AUTOMATION|KCL LIGHTING|Login|Email Address|Password|Log In)$/i.test(t) && !/Copyright/i.test(t)).slice(0, 3).join(' · ');
@@ -88,8 +101,10 @@ async function main() {
     page.setDefaultTimeout(30000);
     // 1. log in
     await sfaLogin(page);
+    log('  logged in; opening Confirm Received Stock');
     // 2. Inventory Management > Confirm Received Stock
     await page.goto(BASE + '/StockTransfers.aspx', { waitUntil: 'load' });
+    log('  page: ' + page.url().replace(BASE, ''));
     if (!(await page.$('#' + P + 'dplinvoice'))) {
       await page.goto(BASE + '/Login.aspx'); const a = await page.$('a[href*="StockTransfers.aspx"]');
       if (a) await postback(page, () => a.click());
@@ -98,7 +113,8 @@ async function main() {
     const dist = '#' + P + 'ddlDistributor';
     if ((await page.inputValue(dist)) === '0') {
       const v = await page.$$eval(dist + ' option', o => (o.find(x => x.value !== '0') || {}).value);
-      if (v) await postback(page, () => page.selectOption(dist, v));
+      log('  choosing the distributor');
+      if (v && !(await tryPostback(page, () => page.selectOption(dist, v), 30000))) { await shot(page, 'error-distributor'); throw new Error('Could not choose the distributor (screenshot: error-distributor.png).') }
     }
     // 3. day by day, so every invoice gets its own date
     const today = new Date(); today.setHours(12, 0, 0, 0);
@@ -106,9 +122,10 @@ async function main() {
       const d = new Date(today); d.setDate(d.getDate() - i);
       if (i === DAYS - 1) { await setDate(page, 'From', d); await setDate(page, 'To', d) } else { await setDate(page, 'To', d); await setDate(page, 'From', d) }
       const nos = await page.$$eval('#' + P + 'dplinvoice option', o => o.map(x => x.value).filter(v => v && v !== '0'));
+      log('  ' + ymd(d) + ': ' + nos.length + ' invoice(s) listed');
       for (const no of nos) {
         if (found[no]) continue;
-        await postback(page, () => page.selectOption('#' + P + 'dplinvoice', no));
+        if (!(await tryPostback(page, () => page.selectOption('#' + P + 'dplinvoice', no), 30000))) { await shot(page, 'error-invoice'); throw new Error('Could not open invoice ' + no + ' (screenshot: error-invoice.png).') }
         const lines = await readRows(page);
         found[no] = { invoiceNo: no, date: ymd(d), supplier: 'Kelani Cables', lines };
         log('  ' + ymd(d) + '  ' + no + '  ' + lines.length + ' item(s)');
@@ -134,6 +151,6 @@ const guard = setTimeout(() => { log('ERROR: stopped after 10 minutes (the SFA s
 if (args.includes('--test-login') || args.includes('--register')) {
   (args.includes('--register') ? register() : testLogin()).catch(e => { console.error('PROBLEM: ' + e.message); process.exitCode = 1 }).finally(() => clearTimeout(guard));
 } else {
-  main().catch(e => { log('ERROR: ' + e.message); notify('Could not update invoices: ' + e.message); process.exitCode = 1 })
+  main().catch(e => { log('ERROR: ' + e.message + (e.stack ? ' @ ' + String(e.stack).split('\n').slice(1, 3).join(' ').trim() : '')); notify('Could not update invoices: ' + e.message); process.exitCode = 1 })
     .finally(() => { clearTimeout(guard); log('Finished: robot closed until the next run.') });
 }
