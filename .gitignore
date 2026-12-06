@@ -18,3 +18,4 @@ build/
 Thumbs.db
 *.log
 .idea/
+supabase/functions/pos/backend.js

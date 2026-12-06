@@ -151,3 +151,18 @@ function archiveOldSales_() {
     return { moved: out.Sales || 0, items: out.SaleItems || 0, deleted: out.DeletedSales || 0, cutoff: pl.cutoff, keptOwed: pl.keepOwed.length, archiveUrl: pr.getProperty('archiveUrl') };
   } finally { lock.releaseLock(); }
 }
+
+/* ---------- one-time copy to the new database (Supabase) ----------
+   Admin only (not in CASHIER_ACTIONS). The new backend calls this with the admin's login to copy every sheet. */
+function exportAll_() {
+  const sheets = {}, keys = {}, totals = {};
+  Object.keys(SCHEMAS).forEach(function (n) {
+    sheets[n] = readAll_(n).map(pub_); keys[n] = SCHEMAS[n][0];
+    totals[n] = { rows: sheets[n].length };
+    if (n === 'Sales' || n === 'Payments' || n === 'SupplierInvoices') totals[n].total = r2_(sheets[n].reduce(function (a, x) { return a + (Number(x.total || x.amount) || 0); }, 0));
+    if (n === 'Products') totals[n].stock = r2_(sheets[n].reduce(function (a, x) { return a + (Number(x.stock) || 0); }, 0));
+  });
+  const pr = PropertiesService.getScriptProperties(), props = {};
+  ['ROBOT_KEY'].forEach(function (k) { const v = pr.getProperty(k); if (v) props[k] = v; });
+  return { sheets: sheets, keys: keys, props: props, totals: totals, at: now_() };
+}

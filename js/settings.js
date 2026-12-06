@@ -14,13 +14,23 @@ function drawArchive(){run(null,async()=>{const a=await api('getArchiveInfo',{})
  '<div class="row">'+(a.salesToMove||a.deletedToMove?'<button class="btn" onclick="arcRun(this,'+a.salesToMove+',\''+esc(a.cutoff)+'\')">Archive '+a.salesToMove+' old sale(s)</button>':'<span style="color:var(--m)">Nothing to archive yet.</span>')+(a.archiveUrl?'<a class="btn alt" href="'+esc(a.archiveUrl)+'" target="_blank" rel="noopener">Open archive sheet</a>':'')+'</div>'})}
 function arcRun(b,n,cut){if(!confirm('Move '+n+' sale(s) dated before '+cut+' to the archive sheet?\n\nA full backup is saved first. After this, reports start from '+cut+'.'))return;
  run(b,async()=>{const r=await api('archiveOldSales',{});await loadAll();toast(r.moved?'Archived '+r.moved+' sale(s). Backup saved first.':'Nothing to archive.','ok');drawArchive()})}
+/* ---- moving to the new, faster database (Supabase) ---- */
+function drawNewDb(){const el=$('#nsb');if(!el)return;const sb=BACKEND==='supabase';
+ el.innerHTML='<h3>⚡ New, faster database (Supabase)</h3><p style="color:var(--m);font-size:13px">This browser uses: <b>'+(sb?'the NEW database (Supabase, test)':'Google Sheets')+'</b>. The shop keeps using Google Sheets until you decide to switch.</p>'+
+ (sb?'':'<p style="font-size:13px">1. <b>Copy data</b> copies everything from Google Sheets into the new database (it replaces what was copied before). Takes about a minute.</p>')+
+ '<div class="row">'+(sb?'':'<button class="btn" onclick="nsbCopy(this)">1. Copy data to the new database</button>')+(sb?'<a class="btn alt" href="?backend=google">Back to Google Sheets</a>':'<a class="btn alt" href="?backend=supabase">2. Try the POS on the new database</a>')+'</div><div id="nsbr" style="margin-top:8px;font-size:13px"></div>'}
+function nsbCopy(b){if(!confirm('Copy all data from Google Sheets to the new database now? (The new database is only a test copy for now.)'))return;
+ run(b,async()=>{$('#nsbr').textContent='Copying… this can take a minute.';
+  const r=await fetch(SUPABASE_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'importFromSheets',payload:{token:S.token}})}).then(x=>x.json());
+  if(!r.success)throw new Error(r.error);const c=r.data.counts,t=r.data.totals||{};
+  $('#nsbr').innerHTML='✅ Copied: '+Object.keys(c).filter(k=>c[k]).map(k=>esc(k)+' '+c[k]).join(' · ')+(t.Sales?'<br>Sales total checked: '+money(t.Sales.total):'')+'<br>Now click <b>2. Try the POS on the new database</b> (log in again there).';toast('Data copied to the new database','ok')})}
 function bkNow(b){run(b,async()=>{await api('backupNow',{});toast('Backup saved to Google Drive','ok');drawBackup()})}
 function bkTog(on,b){run(b,async()=>{await api('setBackupTrigger',{enable:!!on});toast(on?'Daily backup is ON':'Daily backup is OFF','ok');drawBackup()})}
 
 /* ---- settings ---- */
 function vSet(){
  const s=S.settings;
- $('#app').innerHTML='<div class="card"><h3>Business settings</h3><form onsubmit="saveSet(event)">'+SF.map(f=>f[2]==='bool'?'<label style="color:var(--t);font-size:14px"><input type="checkbox" name="'+f[0]+'"'+(bool(s[f[0]])?' checked':'')+'>'+f[1]+'</label>':'<label>'+f[1]+'</label><input name="'+f[0]+'" type="'+f[2]+'"'+(f[0]==='businessName'?' required':'')+(f[2]==='number'?' min="0" max="100" step="any"':'')+' value="'+esc(s[f[0]]||(f[2]==='color'?'#71a5d6':''))+'">').join('')+'<button class="btn" type="submit" style="margin-top:14px">Save settings</button></form></div><div class="card" style="margin-top:12px" id="uc"></div><div class="card" style="margin-top:12px" id="bk"></div><div class="card" style="margin-top:12px" id="arc"></div>';drawUsers();drawBackup();drawArchive()}
+ $('#app').innerHTML='<div class="card"><h3>Business settings</h3><form onsubmit="saveSet(event)">'+SF.map(f=>f[2]==='bool'?'<label style="color:var(--t);font-size:14px"><input type="checkbox" name="'+f[0]+'"'+(bool(s[f[0]])?' checked':'')+'>'+f[1]+'</label>':'<label>'+f[1]+'</label><input name="'+f[0]+'" type="'+f[2]+'"'+(f[0]==='businessName'?' required':'')+(f[2]==='number'?' min="0" max="100" step="any"':'')+' value="'+esc(s[f[0]]||(f[2]==='color'?'#71a5d6':''))+'">').join('')+'<button class="btn" type="submit" style="margin-top:14px">Save settings</button></form></div><div class="card" style="margin-top:12px" id="uc"></div><div class="card" style="margin-top:12px" id="bk"></div><div class="card" style="margin-top:12px" id="arc"></div><div class="card" style="margin-top:12px" id="nsb"></div>';drawUsers();drawBackup();drawArchive();drawNewDb()}
 function saveSet(e){e.preventDefault();run(e.submitter,async()=>{
  const o={};SF.forEach(f=>{const el=e.target.elements[f[0]];o[f[0]]=f[2]==='bool'?el.checked:el.value});
  S.settings=await api('saveSettings',{settings:o});applyBrand();await loadAll();toast('Settings saved','ok');go('dashboard')})}
