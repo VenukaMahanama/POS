@@ -5,6 +5,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com), versions follow 
 
 ## [Unreleased]
 
+### Changed
+- **Robot setup simplified**: the SFA login is tested right after typing it (with the site's own error message and a screenshot when it fails), and the robot registers its key with the POS through a one-time Admin login instead of copying it into Apps Script (new admin-only action `setRobotKey`).
+
+
 ### Added
 - **SFA invoice robot** (`robot/`): on the shop Mac, every day at 4 pm, reads the last 7 days of invoices from KCL SFA > Confirm Received Stock and adds new ones to POS > Invoices as not received (prices/discounts from your records; duplicates skipped). Read-only on the SFA site. One-command setup with the SFA login in the Mac Keychain.
 - Backend action `importSfaInvoices`, usable only with the `ROBOT_KEY` script property (not with a normal login).

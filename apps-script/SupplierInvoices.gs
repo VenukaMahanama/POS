@@ -250,3 +250,12 @@ function importSfaInvoices_(p) {
   });
   return out;
 }
+
+// The robot setup on the shop Mac makes its own random key and registers it here once, with an ADMIN login
+// (so nobody has to copy the key by hand). Admin only: not in CASHIER_ACTIONS.
+function setRobotKey_(p) {
+  const k = String(p.key || '');
+  if (!/^[a-f0-9]{48}$/.test(k)) throw UErr('The robot key must be 48 characters (0-9, a-f).');
+  PropertiesService.getScriptProperties().setProperty('ROBOT_KEY', k);
+  return { ok: true, setBy: who_() };
+}

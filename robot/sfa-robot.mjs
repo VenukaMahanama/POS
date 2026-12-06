@@ -47,8 +47,39 @@ async function readRows(page) {
   }).filter(r => r.code && r.qty > 0));
 }
 
+// Log in to the SFA site (fields txtUsername / txtpassword / btnOK). On failure: the site's own message + a screenshot.
+async function sfaLogin(page) {
+  const user = secret('sfa-username'), pass = secret('sfa-password');
+  await page.goto(BASE + '/Login.aspx', { waitUntil: 'load' });
+  await page.fill('#txtUsername, input[type="text"]', user);
+  await page.fill('#txtpassword, input[type="password"]', pass);
+  await postback(page, () => page.click('#btnOK, input[type="submit"], button[type="submit"]'));
+  if (/Login\.aspx/i.test(page.url()) && await page.$('#txtpassword, input[type="password"]')) {
+    const msg = (await page.innerText('body').catch(() => '')).split('\n').map(t => t.trim())
+      .filter(t => t && !/^(SALES FORCE AUTOMATION|KCL LIGHTING|Login|Email Address|Password|Log In)$/i.test(t) && !/Copyright/i.test(t)).slice(0, 3).join(' · ');
+    await page.screenshot({ path: join(DIR, 'login-error.png') }).catch(() => { });
+    throw new Error('The SFA site did not accept the username/password saved for the robot' + (msg ? ' (it says: ' + msg + ')' : '') + '. Screenshot: ' + join(DIR, 'login-error.png'));
+  }
+}
+async function testLogin() { // used by setup.sh right after you type the SFA login
+  const browser = await chromium.launch({ headless: true });
+  try { const page = await browser.newPage(); page.setDefaultTimeout(30000); await sfaLogin(page); console.log('OK: logged in to the SFA site.') }
+  finally { await browser.close() }
+}
+async function register() { // used by setup.sh: registers this Mac's robot key with the POS using an admin login (typed in Terminal)
+  const call = (action, payload) => fetch(cfg.posUrl, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action, payload }) }).then(r => r.json());
+  const l = await call('login', { username: process.env.POS_USER || '', password: process.env.POS_PASS || '' });
+  if (!l.success) throw new Error('POS login failed: ' + l.error);
+  if (l.data.user.role !== 'Admin') throw new Error('Please use a POS Admin login (this one is ' + l.data.user.role + ').');
+  const r = await call('setRobotKey', { token: l.data.token, key: secret('robot-key') });
+  if (!r.success) throw new Error('Could not register the robot key: ' + r.error);
+  const t = await call('importSfaInvoices', { robotKey: secret('robot-key'), invoices: [] });
+  if (!t.success) throw new Error('The POS does not accept the robot key yet: ' + t.error);
+  console.log('OK: robot key registered with the POS (by ' + r.data.setBy + ').');
+}
+
 async function main() {
-  const user = secret('sfa-username'), pass = secret('sfa-password'), key = secret('robot-key');
+  const key = secret('robot-key');
   log('Start: last ' + DAYS + ' day(s)' + (dry ? ' (dry run)' : ''));
   const browser = await chromium.launch({ headless: true });
   const found = {};
@@ -56,11 +87,7 @@ async function main() {
     const page = await browser.newPage();
     page.setDefaultTimeout(30000);
     // 1. log in
-    await page.goto(BASE + '/Login.aspx', { waitUntil: 'load' });
-    await page.fill('input[type="text"]', user);
-    await page.fill('input[type="password"]', pass);
-    await postback(page, () => page.click('input[type="submit"], button[type="submit"]'));
-    if (/Login\.aspx/i.test(page.url())) throw new Error('Could not log in to the SFA site. Check the username/password saved in the Keychain (run the setup again).');
+    await sfaLogin(page);
     // 2. Inventory Management > Confirm Received Stock
     await page.goto(BASE + '/StockTransfers.aspx', { waitUntil: 'load' });
     if (!(await page.$('#' + P + 'dplinvoice'))) {
@@ -104,5 +131,9 @@ async function main() {
 }
 // Runs once and ends. If the SFA site hangs, it stops itself after 10 minutes (and tries again tomorrow at 4 pm).
 const guard = setTimeout(() => { log('ERROR: stopped after 10 minutes (the SFA site did not answer)'); notify('Stopped: the SFA site did not answer. It will try again tomorrow at 4 pm.'); process.exit(1) }, 10 * 60 * 1000);
-main().catch(e => { log('ERROR: ' + e.message); notify('Could not update invoices: ' + e.message); process.exitCode = 1 })
-  .finally(() => { clearTimeout(guard); log('Finished: robot closed until the next run.') });
+if (args.includes('--test-login') || args.includes('--register')) {
+  (args.includes('--register') ? register() : testLogin()).catch(e => { console.error('PROBLEM: ' + e.message); process.exitCode = 1 }).finally(() => clearTimeout(guard));
+} else {
+  main().catch(e => { log('ERROR: ' + e.message); notify('Could not update invoices: ' + e.message); process.exitCode = 1 })
+    .finally(() => { clearTimeout(guard); log('Finished: robot closed until the next run.') });
+}

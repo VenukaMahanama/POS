@@ -20,8 +20,9 @@ In **Terminal**:
 bash <(curl -fsSL https://raw.githubusercontent.com/VenukaMahanama/POS/main/robot/setup.sh)
 ```
 
-It asks for the SFA username and password (saved in the Keychain, never in a file), copies a **robot key** to the clipboard for you to paste into
-Apps Script > Project Settings > Script properties as `ROBOT_KEY`, schedules the daily run and does a first run.
+It asks for the **SFA username and password** and checks them on the SFA site straight away (saved only in the Keychain),
+then asks for a **POS Admin login once** so the robot can register its own key with the POS (nothing to copy or paste; the POS password is not saved),
+schedules the daily run and does a first run.
 A different time: `POS_ROBOT_HOUR=17 bash <(curl -fsSL …/robot/setup.sh)`.
 
 ## Everyday
@@ -34,6 +35,7 @@ A different time: `POS_ROBOT_HOUR=17 bash <(curl -fsSL …/robot/setup.sh)`.
 | Look further back | `node ~/pos-robot/sfa-robot.mjs --days 30` |
 | Stop it | `launchctl bootout gui/$(id -u)/lk.ceylonvolt.pos-sfa-robot` |
 
+If the SFA site refuses the login, the robot saves a picture of the page in `~/pos-robot/login-error.png`.
 A Mac notification tells you when new invoices were added, or when something went wrong (for example a changed SFA password: run the setup again).
 The Mac must be on and online; if it is asleep at 4 pm, the robot runs when it wakes up.
 
