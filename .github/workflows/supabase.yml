@@ -5,7 +5,7 @@ name: Deploy Supabase backend
 on:
   push:
     branches: [main, develop]
-    paths: ['apps-script/**', 'supabase/**', 'scripts/build-supabase.mjs', '.clasp.json.example']
+    paths: ['apps-script/**', 'supabase/**', 'scripts/build-supabase.mjs', '.clasp.json.example', '.github/workflows/supabase.yml']
   workflow_dispatch:
 
 permissions:
