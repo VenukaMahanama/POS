@@ -30,9 +30,15 @@ function secret(account) {
 const mdy = d => (d.getMonth() + 1) + '/' + d.getDate() + '/' + d.getFullYear();          // the SFA site wants 12/4/2026
 const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 
-async function postback(page, action, ms = 45000) { // every change on this ASP.NET page reloads the whole page: wait for that
-  await Promise.all([page.waitForNavigation({ waitUntil: 'load', timeout: ms }), action()]);
-  await page.waitForTimeout(300);
+// Every change on this ASP.NET page is sent to the server, either as a full page reload or, inside the page's
+// UpdatePanels, as a background request that only refreshes part of the page. Wait for that request and its update.
+async function postback(page, action, ms = 45000) {
+  const resp = page.waitForResponse(r => r.request().method() === 'POST' && /\.aspx/i.test(r.url()), { timeout: ms });
+  await action();
+  await resp;
+  await page.waitForLoadState('load').catch(() => { });
+  await page.waitForFunction(() => { try { return !(window.Sys && Sys.WebForms && Sys.WebForms.PageRequestManager.getInstance().get_isInAsyncPostBack()) } catch (e) { return true } }, null, { timeout: ms }).catch(() => { });
+  await page.waitForTimeout(600);
 }
 async function tryPostback(page, action, ms) { try { await postback(page, action, ms); return true } catch (e) { return false } }
 async function shot(page, name) { try { await page.screenshot({ path: join(DIR, name + '.png'), fullPage: true }); writeFileSync(join(DIR, name + '.html'), await page.content()) } catch (e) { } }
