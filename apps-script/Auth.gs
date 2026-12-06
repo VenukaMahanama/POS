@@ -5,7 +5,7 @@ let CUR_ = null;
 const OPEN_ACTIONS = ['authStatus', 'login', 'setupAdmin'];
 const ROBOT_ACTIONS = ['importSfaInvoices']; // only with the ROBOT_KEY (see Api.gs); never with a normal login
 const CASHIER_ACTIONS = ['getBoot', 'getSettings', 'getProducts', 'getCategories', 'getCustomers', 'saveCustomer', 'getSales', 'createSale', 'getDashboardData',
-  'getPayments', 'rejectCheque', 'getReturns', 'saveReturn', 'getCustomerPrices', 'receiveCollection', 'getReceipts', 'getProductSales', 'getCustomerSales', 'getDayClose', 'saveDayClose', 'getDayCloses', 'changePassword', 'logout'];
+  'getPayments', 'getReturns', 'saveReturn', 'getCustomerPrices', 'receiveCollection', 'getReceipts', 'getProductSales', 'getCustomerSales', 'getDayClose', 'saveDayClose', 'getDayCloses', 'changePassword', 'logout', 'openShift', 'getShift'];
 function isAdmin_() { return !!CUR_ && CUR_.role === 'Admin'; }
 function who_() { return CUR_ ? CUR_.username : ''; }
 function hex_(bytes) { return bytes.map(function (b) { return ('0' + (b & 0xff).toString(16)).slice(-2); }).join(''); }

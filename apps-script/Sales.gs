@@ -73,7 +73,9 @@ function createSale_(p) {
     if (dt === 'percent' && dv > 100) throw UErr('Discount cannot exceed 100%.');
     let disc = r2_(dt === 'percent' ? eligSub * dv / 100 : dv);
     if (disc > eligSub) throw UErr(eligSub < sub ? 'Discount cannot exceed the total of the items that get the discount.' : 'Discount cannot exceed the subtotal.');
-    const st = getSettings_(), rate = st.taxEnabled === 'true' ? (Number(st.taxRate) || 0) : 0;
+    const st = getSettings_(), mx = Number(st.repMaxDiscount);
+    if (!isAdmin_() && st.repMaxDiscount !== '' && mx >= 0 && eligSub > 0 && disc > r2_(eligSub * mx / 100) + 0.009) throw UErr('A discount above ' + mx + '% needs an admin.');
+    const rate = st.taxEnabled === 'true' ? (Number(st.taxRate) || 0) : 0;
     const tax = Math.round((sub - disc) * rate) / 100;
     let ded = 0; rl.forEach(function (r) { if (r.res === 'Cash deducted') ded += r.q * r.val; });
     ded = r2_(ded);

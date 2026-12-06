@@ -1,10 +1,10 @@
 /* POS · pos.js — POS screen: products, cart, checkout, cheques, returns, credit-payment and rejected-cheque modes */
 /* ---- POS ---- */
 function vPosSale(){
- $('#app').innerHTML='<div class="pos" id="pos" style="--cw:'+cartW()+'px"><div><div class="row">'+posModeSel()+'<input id="ps" placeholder="Search name or SKU (Enter adds exact SKU)" autocomplete="off" aria-label="Search products"><select id="pc" aria-label="Category" style="display:none"><option value="">All categories</option>'+catOpts()+'</select></div><div class="chips" id="chips"></div><div class="pgrid" id="pg" style="margin-top:10px"></div></div><div class="rsz" id="rsz" title="Drag to make the cart wider or narrower. Double-click to reset." onpointerdown="rszStart(event)"></div><div class="cartpane card" id="cp"></div></div><div class="cartbar" id="cb" onclick="cartOpen()"></div>';cartApply();
+ $('#app').innerHTML='<div class="pos" id="pos" style="--cw:'+cartW()+'px"><div><div class="row">'+posModeSel()+'<input id="ps" placeholder="Search name or SKU (Enter adds exact SKU)" autocomplete="off" aria-label="Search products"><select id="pc" aria-label="Category" style="display:none"><option value="">All categories</option>'+catOpts()+'</select></div><div class="chips" id="chips"></div><div class="chips" id="favs" style="margin-top:6px"></div><div class="pgrid" id="pg" style="margin-top:10px"></div></div><div class="rsz" id="rsz" title="Drag to make the cart wider or narrower. Double-click to reset." onpointerdown="rszStart(event)"></div><div class="cartpane card" id="cp"></div></div><div class="cartbar" id="cb" onclick="cartOpen()"></div>';cartApply();
  $('#ps').oninput=drawGrid;$('#pc').onchange=drawGrid;
  $('#ps').onkeydown=e=>{if(e.key==='Enter'){const q=e.target.value.trim().toLowerCase();const p=S.products.find(p=>[p.sku].some(x=>x&&String(x).toLowerCase()===q));if(p){addCart(p.id);e.target.value='';drawGrid()}}};
- $('#pmode').value='sale';drawChips();drawGrid();drawCart()}
+ $('#pmode').value='sale';drawChips();drawGrid();drawCart();drawFavs();shiftCheck()}
 const hue=t=>{let h=0;String(t||'').split('').forEach(c=>{h=(h*31+c.charCodeAt(0))%360});return h};
 function pickCat(id){$('#pc').value=id;drawChips();drawGrid()}
 function drawChips(){const el=$('#chips');if(!el)return;const c=$('#pc').value;el.innerHTML='<button class="chip all'+(c?'':' on')+'" onclick="pickCat(\'\')">All</button>'+S.categories.map(k=>'<button class="chip'+(c===k.id?' on':'')+'" style="--h:'+hue(k.name)+'" onclick="pickCat(\''+esc(k.id)+'\')">'+esc(k.name)+'</button>').join('')}
@@ -34,23 +34,23 @@ function calc(){
 function nodTog(id,on){const i=S.cart.find(x=>x.id===id);if(i){i.nod=!on;updTotals()}}
 function nodAll(none){S.cart.forEach(i=>{i.nod=!!none});drawCart()}
 /* Clear = back to a fresh sale (items, returns, customer, discount, payment, sale date). Close hides the cart; a round "🛒 Cart" button brings it back. */
-function cartReset(){S.saleRef=null;S.cart=[];S.cartRet=[];S.cust='';S.custName='';S.cprices={};S.dv='';S.dt='percent';S.autoDv=false;S.pay='Cash';S.payDate='';S.chqs=[];S.saleDate='';drawCart();if($('#pg'))drawGrid()}
+function cartReset(){S.saleRef=null;S.cashGiven='';S.cart=[];S.cartRet=[];S.cust='';S.custName='';S.cprices={};S.dv='';S.dt='percent';S.autoDv=false;S.pay='Cash';S.payDate='';S.chqs=[];S.saleDate='';drawCart();if($('#pg'))drawGrid()}
 const wideScr=()=>window.matchMedia('(min-width:900px)').matches;
 function cartApply(){const p=$('#pos'),b=$('#cb');if(!p)return;const h=!!S.cartHide&&wideScr();p.classList.toggle('nocart',h);if(b)b.classList.toggle('show',h)}
 function cartClose(){if(wideScr()){S.cartHide=true;cartApply()}else{const c=$('#cp');if(c)c.classList.remove('open')}}
 function cartOpen(){S.cartHide=false;cartApply();if(!wideScr()){const c=$('#cp');if(c)c.classList.add('open')}}
 function drawCart(){
  const el=$('#cp');if(!el)return;const n=S.cart.reduce((a,i)=>a+i.qty,0);
- el.innerHTML='<div class="row cart-hd"><h3 style="margin:0;flex:2">🛒 Cart ('+n+(S.cartRet.length?' + '+S.cartRet.length+' return(s)':'')+')</h3><button class="btn alt" onclick="retAddForm()">↩ Return</button><button class="btn alt desk" onclick="cartWider()" title="Make the cart wider or narrower (you can also drag the bar beside it)">↔</button><button class="btn alt" onclick="cartReset()">Clear</button><button class="btn alt" onclick="cartClose()">Close ✕</button></div>'+
+ el.innerHTML='<div class="row cart-hd"><h3 style="margin:0;flex:2">🛒 Cart ('+n+(S.cartRet.length?' + '+S.cartRet.length+' return(s)':'')+')</h3><button class="btn alt" onclick="retAddForm()">↩ Return</button>'+(S.cart.length||S.cartRet.length?'<button class="btn alt" onclick="holdBill()" title="Put this bill aside and serve the next customer">⏸ Hold</button>':'')+(heldGet().length?'<button class="btn alt" onclick="heldList()" title="Bills put aside">📋 Held ('+heldGet().length+')</button>':'')+'<button class="btn alt desk" onclick="cartWider()" title="Make the cart wider or narrower (you can also drag the bar beside it)">↔</button><button class="btn alt" onclick="cartReset()">Clear</button><button class="btn alt" onclick="cartClose()">Close ✕</button></div>'+
  (S.cart.length?'<div class="cl2"><div class="ci hd"><div>Item</div><div>Qty</div><div class="ct">Total</div><div></div></div>'+S.cart.map(i=>{const p=S.products.find(x=>x.id===i.id)||{};return '<div class="ci"><div class="cn"><b>'+esc(p.name)+'</b><small>Selling price '+money(effPrice(p))+' each</small><small><label style="display:inline-flex;align-items:center;margin:0;font-size:12px"><input type="checkbox"'+(i.nod?'':' checked')+' onchange="nodTog(\''+i.id+'\',this.checked)">gets discount</label></small></div><input class="cq" data-id="'+i.id+'" onkeydown="qtyKey(event)" onfocus="this.select()" type="number" min="0" step="any" value="'+i.qty+'" oninput="qtyIn(\''+i.id+'\',this)" onchange="qtyDone(\''+i.id+'\',this)" aria-label="Quantity"><div class="ct" id="lt'+i.id+'">'+money(i.qty*effPrice(p))+'</div><button class="btn red cx" onclick="qty(\''+i.id+'\',-999999)" aria-label="Remove">✕</button></div>'}).join('')+'</div>':(S.cartRet.length?'':'<div class="empty">Cart is empty. Tap a product to add it.</div>'))+retCartHTML()+
  (isAdmin()?'<label>Sale date <small style="color:var(--m)">(pick an earlier day to add a missed sale)</small></label><input type="date" id="sdt" max="'+ymd(new Date())+'" value="'+esc(S.saleDate||ymd(new Date()))+'" oninput="S.saleDate=this.value" onchange="drawCart()">'+((S.saleDate&&S.saleDate<ymd(new Date()))?'<div style="color:#b36b00;font-size:12.5px;margin-top:3px">⏪ Back-dated sale: it will be recorded on '+esc(S.saleDate)+'</div>':''):'')+'<label>Customer*</label><div class="combo"><input id="cin" autocomplete="off" placeholder="Type to search customer…" value="'+esc(S.custName||'')+'" oninput="custSearch(this.value)" onfocus="custSearch(this.value,1)" onkeydown="if(event.key===\'Enter\'){event.preventDefault();pickFirst()}"><div class="cl" id="cdd" style="display:none"></div></div><div id="cok" style="font-size:12px;color:#1e7d4f;margin-top:3px">'+(S.cust?'✓ Customer selected':'')+'</div>'+
- '<div class="row"><div><label>Discount</label><input type="number" min="0" step="any" value="'+esc(S.dv)+'" oninput="S.dv=this.value;S.autoDv=false;updTotals()"></div><div><label>Type</label><select onchange="S.dt=this.value;updTotals()"><option value="percent"'+(S.dt==='percent'?' selected':'')+'>Percent</option><option value="amount"'+(S.dt!=='percent'?' selected':'')+'>Amount</option></select></div></div>'+(S.cart.length?'<div style="font-size:12.5px;color:var(--m);margin-top:4px">Discount applies to: <a href="#" onclick="nodAll(0);return false">all items</a> · <a href="#" onclick="nodAll(1);return false">no items</a> (then tick only the items that get it)</div>':'')+
+ '<div class="row"><div><label>Discount</label><input type="number" min="0" step="any" value="'+esc(S.dv)+'" oninput="S.dv=this.value;S.autoDv=false;updTotals()"></div><div><label>Type</label><select onchange="S.dt=this.value;updTotals()"><option value="percent"'+(S.dt==='percent'?' selected':'')+'>Percent</option><option value="amount"'+(S.dt!=='percent'?' selected':'')+'>Amount</option></select></div></div>'+(!isAdmin()&&String(S.settings.repMaxDiscount||'')!==''?'<div style="font-size:12.5px;color:var(--m);margin-top:4px">Highest discount without an admin: '+esc(S.settings.repMaxDiscount)+'%</div>':'')+(S.cart.length?'<div style="font-size:12.5px;color:var(--m);margin-top:4px">Discount applies to: <a href="#" onclick="nodAll(0);return false">all items</a> · <a href="#" onclick="nodAll(1);return false">no items</a> (then tick only the items that get it)</div>':'')+
  '<label>Payment method</label><div class="payseg">'+['Cash','Credit','Cheque'].map(m=>'<button type="button" data-m="'+m+'" class="'+(S.pay===m?'on':'')+'" onclick="setPay(\''+m+'\')">'+({Cash:'💵 ',Credit:'📒 ',Cheque:'🧾 '}[m])+m+'</button>').join('')+'</div><div id="pe"></div><div id="tot"></div><button class="btn go" style="width:100%;margin-top:10px" onclick="checkout(this)"'+(S.cart.length||S.cartRet.length?'':' disabled')+'>✅ Checkout</button>';
  updTotals();payExtra()}
 function updTotals(){
  const c=calc(),e=$('#tot');
  if(e)e.innerHTML='<table><tr><td>Subtotal</td><td class="r">'+money(c.sub)+'</td></tr><tr><td>Discount'+(c.es<c.sub&&c.disc>0?' <small style="color:var(--m)">(on '+money(c.es)+' of items)</small>':'')+'</td><td class="r">-'+money(c.disc)+'</td></tr>'+(bool(S.settings.taxEnabled)?'<tr><td>Tax ('+esc(S.settings.taxRate)+'%)</td><td class="r">'+money(c.tax)+'</td></tr>':'')+(c.ded>0?'<tr><td>Returns deducted</td><td class="r">-'+money(c.ded)+'</td></tr>':'')+'<tr class="tt"><td><b>Total to pay</b></td><td class="r"><b>'+money(c.total)+'</b></td></tr>'+(c.refund>0?'<tr><td><b>Give back in cash</b></td><td class="r"><b style="color:#b83232">'+money(c.refund)+'</b></td></tr>':'')+'</table>'+(S.cartRet.some(r=>r.res==='Replacement given')?'<div style="font-size:12px;color:var(--m);margin-top:4px">Replacement items are given at no charge and recorded in today\'s sales.</div>':'');
- chqStat('pos');const b=$('#cb');if(b)b.innerHTML='<span>🛒 '+S.cart.reduce((a,i)=>a+i.qty,0)+' item(s)'+(S.cartRet.length?' · '+S.cartRet.length+' return(s)':'')+'</span><span>'+money(c.total)+'</span>'}
+ chqStat('pos');chgShow();const b=$('#cb');if(b)b.innerHTML='<span>🛒 '+S.cart.reduce((a,i)=>a+i.qty,0)+' item(s)'+(S.cartRet.length?' · '+S.cartRet.length+' return(s)':'')+'</span><span>'+money(c.total)+'</span>'}
 function custSearch(q,keep){const el=$('#cdd');if(!el)return;
  if(!keep){if(S.cust){S.cprices={};if(S.autoDv){S.dv='';S.autoDv=false}}S.cust='';S.custName=q;const o=$('#cok');if(o)o.textContent=''}
  const k=String(q||'').toLowerCase(),L=S.customers.filter(c=>!k||[c.name,c.phone,c.route].some(x=>String(x||'').toLowerCase().indexOf(k)>-1)).sort((a,b)=>custTotal(b.id)-custTotal(a.id)||String(a.name).localeCompare(String(b.name))).slice(0,80);
@@ -81,21 +81,29 @@ function setPay(m){S.pay=m;document.querySelectorAll('.payseg button').forEach(b
 function payExtra(){const e=$('#pe');if(!e)return;
  if(S.pay==='Cheque'){e.innerHTML='<div id="cq_pos">'+chqEd('pos')+'</div>';chqStat('pos')}
  else if(S.pay==='Credit'){if(!S.payDate)S.payDate=plusDays(30);e.innerHTML='<label>Due date* <small style="color:var(--m)">(30 days from today, change it if needed)</small></label><input type="date" value="'+esc(S.payDate)+'" oninput="S.payDate=this.value">'}
+ else if(S.pay==='Cash'){const t=calc().total,rs=[...new Set([Math.ceil(t/100)*100,Math.ceil(t/500)*500,Math.ceil(t/1000)*1000,Math.ceil(t/5000)*5000])].filter(v=>v>0).slice(0,4);
+  e.innerHTML='<label>Cash received <small style="color:var(--m)">(optional: shows the change)</small></label><input type="number" id="cgv" min="0" step="any" value="'+esc(S.cashGiven||'')+'" oninput="S.cashGiven=this.value;chgShow()" placeholder="Amount the customer gave">'+(t>0?'<div class="row" style="gap:6px;margin-top:6px">'+rs.map(v=>'<button type="button" class="btn alt" style="flex:none;padding:6px 10px" onclick="S.cashGiven=\''+v+'\';$(\'#cgv\').value='+v+';chgShow()">'+money(v)+'</button>').join('')+'</div>':'')+'<div id="chg"></div>';chgShow()}
  else e.innerHTML=''}
+function chgShow(){const el=$('#chg');if(!el)return;if(S.cashGiven===''||S.cashGiven==null){el.innerHTML='';return}
+ const ch=Math.round(((Number(S.cashGiven)||0)-calc().total)*100)/100;
+ el.innerHTML=ch>=0?'<div style="margin-top:8px;padding:10px 12px;border-radius:10px;background:#e8f6ee;color:#14532d;font-size:18px">Change to give: <b>'+money(ch)+'</b></div>':'<div style="margin-top:8px;padding:8px 12px;border-radius:10px;background:#fdecec;color:#b83232">Short by <b>'+money(-ch)+'</b></div>'}
 function checkout(btn){run(btn,async()=>{
  if(!S.cart.length&&!S.cartRet.length)throw new Error('Cart is empty.');
  if(!S.cust)throw new Error('Please select a customer: type a name and pick it from the list.');
  const c0=calc(),cr=(S.pay==='Cheque'||S.pay==='Credit')&&c0.total>0,pay=S.pay,pd=S.payDate;
  let chqs=null;if(cr&&pay==='Cheque')chqs=chqCollect('pos',c0.total);else if(cr&&!pd)throw new Error('Enter the due date for the credit.');
- const cu=S.customers.find(c=>c.id===S.cust);
+ const cu=S.customers.find(c=>c.id===S.cust),cgv=pay==='Cash'?(Number(S.cashGiven)||0):0;
+ if(!isAdmin()&&String(S.settings.repMaxDiscount||'')!==''){const mx=Number(S.settings.repMaxDiscount);if(mx>=0&&c0.disc>Math.round(c0.es*mx)/100+0.009)throw new Error('A discount above '+mx+'% needs an admin.')}
+ if(cgv>0&&cgv<c0.total)throw new Error('Cash received is less than the total ('+money(c0.total)+').');
  const payload={date:isAdmin()&&S.saleDate?S.saleDate:'',items:S.cart.map(i=>({productId:i.id,quantity:i.qty,noDiscount:!!i.nod})),returns:S.cartRet.map(r=>({productId:r.id,quantity:r.qty,resolution:r.res,condition:r.cond,value:r.res==='Cash deducted'?r.value:0,reason:r.reason})),customerId:S.cust,discountType:S.dt,discountValue:Number(S.dv)||0,paymentMethod:pay,clientRef:S.saleRef||(S.saleRef=offUid())};
  let sale,off=false;
  try{sale=await api('createSale',payload)}catch(e){if(!S.offline)throw e;sale=offSale(payload,{calc:c0,cu,cr,pay,pd,chqs});off=true} /* no internet: kept on this device and sent later (offline.js) */
  let pe='';
  if(cr&&!off){try{await api('savePayment',{type:pay,invoiceId:sale.invoiceId,saleId:sale.id||'',customerId:S.cust,customerName:cu?cu.name:S.custName,amount:sale.total,date:pay==='Cheque'?chqs[0].date:pd,cheques:pay==='Cheque'?(chqs.length===1?[Object.assign({},chqs[0],{amount:sale.total})]:chqs):undefined});updDue()}catch(e){pe=e.message}}
-S.saleRef=null;S.saleDate='';S.pcache=null;S.ccache=null;S.cprices={};S.autoDv=false;S.cartRet=[];S.cart=[];S.dv='';S.dt='percent';S.cust='';S.custName='';S.payDate='';S.chqs=[];S.pay='Cash';await refreshProducts();toast(off?'No internet: sale '+sale.invoiceId+' saved on this device. It is sent when the internet is back.':'Sale '+sale.invoiceId+' completed','ok');
+S.saleRef=null;S.cashGiven='';S.saleDate='';S.pcache=null;S.ccache=null;S.cprices={};S.autoDv=false;S.cartRet=[];S.cart=[];S.dv='';S.dt='percent';S.cust='';S.custName='';S.payDate='';S.chqs=[];S.pay='Cash';await refreshProducts();toast(off?'No internet: sale '+sale.invoiceId+' saved on this device. It is sent when the internet is back.':'Sale '+sale.invoiceId+' completed','ok');
  if(sale.refund>0)toast('Give the customer '+money(sale.refund)+' back in cash','ok');
  if(pe)toast('Sale saved, but the '+pay.toLowerCase()+' record failed: '+pe,'err');
+ if(cgv>0){sale.cashGiven=cgv;sale.change=Math.round((cgv-sale.total)*100)/100;toast('Change to give: '+money(sale.change),'ok')}
  vPos();showReceipt(sale)})}
 
 /* ---- POS: customer returns are added to the cart and handled in the same bill ---- */
@@ -124,9 +132,9 @@ function posRetList(){run(null,async()=>{const L=await api('getReturns',{});
 
 
 /* ---- POS modes: Day sale (default) / Return / Credit payment ---- */
-function posModeSel(){return '<select id="pmode" style="flex:none;width:auto;font-weight:600" aria-label="POS mode" onchange="posMode(this.value)"><option value="sale">Day sale</option><option value="return">Return</option><option value="credit">Credit payment</option><option value="reject">Rejected cheque</option></select>'}
+function posModeSel(){return '<select id="pmode" style="flex:none;width:auto;font-weight:600" aria-label="POS mode" onchange="posMode(this.value)"><option value="sale">Day sale</option><option value="return">Return</option><option value="credit">Credit payment</option>'+(isAdmin()?'<option value="reject">Rejected cheque</option>':'')+'</select>'}
 function posMode(m){S.pmode=m;vPos()}
-function vPos(){S.pmode=S.pmode||'sale';return S.pmode==='return'?vPosReturn():S.pmode==='credit'?vPosCredit():S.pmode==='reject'?vPosReject():vPosSale()}
+function vPos(){S.pmode=S.pmode||'sale';if(S.pmode==='reject'&&!isAdmin())S.pmode='sale';return S.pmode==='return'?vPosReturn():S.pmode==='credit'?vPosCredit():S.pmode==='reject'?vPosReject():vPosSale()}
 /* Rejected cheque mode: pick the customer, pick the cheque the bank sent back, and it is owed again (red in Cheques & Credits) */
 async function vPosReject(){S.rj=S.rj||{cid:'',name:'',cheques:[]};
  $('#app').innerHTML='<div class="row" style="align-items:end">'+posModeSel()+'<div style="flex:1;color:var(--m);font-size:13px;padding-bottom:8px">A customer\'s cheque was rejected (bounced) by the bank.</div>'+(isAdmin()?'<button class="btn alt" style="flex:none" onclick="oldBillForm(S.rj.cid)">＋ Cheque that is not in the system</button>':'')+'</div><div class="card" style="margin-top:8px"><label>Customer*</label><div class="combo"><input id="rjin" autocomplete="off" placeholder="Type customer name or route…" value="'+esc(S.rj.name)+'" oninput="rjSearch(this.value)" onfocus="rjSearch(this.value,1)"><div class="cl" id="rjdd" style="display:none"></div></div></div><div id="rjb" style="margin-top:10px"></div>';
@@ -189,3 +197,32 @@ function ccReceive(b){run(b,async()=>{const c=S.cc,a=Number($('#cca').value);if(
  c.sel='';updDue();await loadCC();loadToday();payReceipt(r,Math.round((owed-a)*100)/100,'Total still owed by this customer')})}
 async function loadToday(){try{const t=ymd(new Date()),L=await api('getReceipts',{from:t,to:t}),e=$('#cct');if(!e)return;const by={};L.forEach(r=>{by[r.method]=(by[r.method]||0)+r.amount});
  e.innerHTML=L.length?table(['Customer','Bill','Paid by','Amount'],L.map(r=>[esc(r.customerName),esc(r.invoiceId),esc(r.method),'<b>'+money(r.amount)+'</b>']))+'<div style="margin-top:6px;font-size:13px;color:var(--m)">'+Object.keys(by).map(k=>esc(k)+': <b>'+money(by[k])+'</b>').join(' · ')+'</div>':'<div style="color:var(--m)">Nothing received yet today.</div>'}catch(e){}}
+
+/* ---- hold / park a bill on this device, serve the next customer, come back to it ---- */
+const heldGet=()=>(typeof lsJ!=='undefined'?lsJ.get('pos_held',[]):[]);
+const heldSet=L=>{if(typeof lsJ!=='undefined')lsJ.set('pos_held',L)};
+function holdBill(){if(!S.cart.length&&!S.cartRet.length)return toast('The cart is empty.','err');
+ const L=heldGet();L.push({id:offUid(),at:new Date().toISOString(),by:S.user&&S.user.username,cust:S.cust,custName:S.custName,cart:S.cart,cartRet:S.cartRet,dv:S.dv,dt:S.dt,nod:null,pay:S.pay,payDate:S.payDate,cprices:S.cprices,total:calc().total});heldSet(L);
+ cartReset();toast('Bill put aside. Open it again from 📋 Held.','ok')}
+function heldList(){const L=heldGet();
+ modal('<h3>📋 Bills put aside</h3>'+(L.length?table(['Time','Customer','Items','Total','By',''],L.map(h=>[esc(fmtDT(h.at)),esc(h.custName||'(no customer yet)'),h.cart.reduce((a,i)=>a+i.qty,0),money(h.total),esc(h.by||''),'<button class="btn" onclick="heldResume(\''+h.id+'\')">Open</button> <button class="btn red" onclick="heldDrop(\''+h.id+'\')">✕</button>'])):'<div class="empty">No bills put aside.</div>')+'<div class="row" style="margin-top:10px"><button class="btn alt" onclick="closeModal()">Close</button></div>')}
+function heldResume(id){const L=heldGet(),h=L.find(x=>x.id===id);if(!h)return;
+ if(S.cart.length||S.cartRet.length){if(!confirm('The current bill will be put aside first. Continue?'))return;holdBill()}
+ const R=heldGet().filter(x=>x.id!==id);heldSet(R);
+ Object.assign(S,{saleRef:null,cashGiven:'',cust:h.cust,custName:h.custName,cart:h.cart||[],cartRet:h.cartRet||[],dv:h.dv,dt:h.dt,pay:h.pay||'Cash',payDate:h.payDate||'',cprices:h.cprices||{},chqs:[]});
+ closeModal();drawCart();if($('#pg'))drawGrid();toast('Bill opened again.','ok')}
+function heldDrop(id){if(!confirm('Delete this bill that was put aside?'))return;heldSet(heldGet().filter(x=>x.id!==id));closeModal();drawCart();heldList()}
+
+/* ---- favourite items: one-tap buttons for the 12 best sellers of the last 30 days ---- */
+async function drawFavs(){const el=$('#favs');if(!el)return;let d={};try{d=await lowSales()}catch(e){}
+ const T=S.products.filter(p=>d[p.id]&&d[p.id].qty>0).sort((a,b)=>d[b.id].qty-d[a.id].qty).slice(0,12);
+ if(!$('#favs'))return;el.innerHTML=T.length?'<span style="font-size:12.5px;color:var(--m);align-self:center;margin-right:4px">⭐ Best sellers:</span>'+T.map(p=>'<button class="chip" style="--h:45" onclick="addCart(\''+esc(p.id)+'\');drawGrid()" title="Add 1 to the cart">'+esc(p.name)+'</button>').join(''):''}
+
+/* ---- shift start: the cashier / rep enters the opening cash once a day ---- */
+async function shiftCheck(){if(isAdmin())return;const t=ymd(new Date());if(S.shiftDate===t)return;
+ const r=await api('getShift',{}).catch(()=>null);if(!r)return;if(r.mine){S.shiftDate=t;return}
+ if(document.getElementById('modal'))return;
+ modal('<h3>☀️ Start your shift</h3><p>Count the cash in the drawer before the first sale. The end-of-day closing starts from this amount.</p><label>Opening cash in the drawer*</label><input id="sof" type="number" min="0" step="any" placeholder="e.g. 2000" onkeydown="if(event.key===\'Enter\')shiftOpen()"><div class="row" style="margin-top:12px"><button class="btn" onclick="shiftOpen(this)">Start shift</button></div>');
+ setTimeout(()=>{const i=$('#sof');if(i)i.focus()},50)}
+function shiftOpen(b){run(b,async()=>{const v=$('#sof').value;if(v==='')throw new Error('Enter the opening cash (0 if the drawer is empty).');
+ await api('openShift',{openingFloat:Number(v)});S.shiftDate=ymd(new Date());closeModal();toast('Shift started with '+money(Number(v))+' in the drawer.','ok')})}

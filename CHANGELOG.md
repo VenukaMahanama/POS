@@ -5,6 +5,18 @@ Format based on [Keep a Changelog](https://keepachangelog.com), versions follow 
 
 ## [Unreleased]
 
+### Added
+- **Rep / cashier interface**: the cashier role (your sales rep at the counter) starts on the till and can see everything, but cannot edit: customers can be added but not changed, prices and products cannot be changed, cheques cannot be marked rejected.
+- **Discount limit** for cashiers/reps (Settings: "highest bill discount (%) without an admin", default 5%; empty = no limit), checked on the till and by the backend.
+- **Cash received & change** on cash sales, with quick amount buttons; printed on the receipt.
+- **Hold a bill**: put the current bill aside (⏸ Hold), serve the next customer, open it again from 📋 Held.
+- **Best-seller buttons**: one tap adds the 12 best sellers of the last 30 days.
+- **Shift start**: the cashier/rep enters the opening cash once a day (new `Shifts` sheet); End-of-day closing starts from it.
+
+### Changed
+- Database schema `r10`: `Shifts` sheet and the `repMaxDiscount` setting (added automatically).
+
+
 ### Changed
 - **Robot setup simplified**: the SFA login is tested right after typing it (with the site's own error message and a screenshot when it fails), and the robot registers its key with the POS through a one-time Admin login instead of copying it into Apps Script (new admin-only action `setRobotKey`).
 

@@ -266,3 +266,23 @@ function getStockReport_(p) {
   }
   return out;
 }
+
+/* ---------- shift start (opening cash) ----------
+   The cashier / rep enters the cash in the drawer when starting the day. End-of-day closing starts from it. */
+function getShift_(p) {
+  const d = checkDate_(p.date || today_()), L = readAll_('Shifts').filter(function (x) { return x.date === d; }).map(pub_);
+  return { date: d, mine: L.filter(function (x) { return x.username === who_(); })[0] || null, all: L,
+    openingTotal: r2_(L.reduce(function (a, x) { return a + (Number(x.openingFloat) || 0); }, 0)) };
+}
+function openShift_(p) {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) throw UErr('The system is busy. Please try again.');
+  try {
+    const d = today_(), f = num_(p.openingFloat, 'Opening cash'), ts = now_();
+    const old = readAll_('Shifts').filter(function (x) { return x.date === d && x.username === who_(); })[0];
+    if (old && !isAdmin_()) throw UErr('Your shift for today is already started (opening cash ' + old.openingFloat + '). Ask an admin to change it.');
+    const o = { id: old ? old.id : uid_('F'), date: d, username: who_(), openingFloat: f, openedAt: old ? old.openedAt : ts };
+    if (old) setRow_('Shifts', old._row, o); else appendRow_('Shifts', o);
+    return pub_(o);
+  } finally { lock.releaseLock(); }
+}

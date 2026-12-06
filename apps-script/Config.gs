@@ -28,6 +28,8 @@ const SCHEMAS = {
   DayClose: ['id', 'date', 'openingFloat', 'cashSales', 'cashFromSettlements', 'cashExpenses', 'expectedCash', 'countedCash', 'difference', 'note', 'closedBy', 'createdAt', 'updatedAt', 'cashRefunds'],
   CustomerPrices: ['id', 'customerId', 'productId', 'productName', 'price', 'updatedAt'],
   // Every change of a product's selling price or cost price (who, when, from what to what)
+  // Shift start: the opening cash in the drawer, entered when the cashier / rep starts the day
+  Shifts: ['id', 'date', 'username', 'openingFloat', 'openedAt'],
   PriceChanges: ['id', 'date', 'productId', 'sku', 'productName', 'field', 'oldValue', 'newValue', 'source', 'changedBy', 'createdAt']
 };
 // Columns stored as plain text so phone numbers, SKUs and dates are never reformatted by Sheets.
@@ -43,5 +45,5 @@ const DEFAULTS = {
   address: '', city: '', country: 'Sri Lanka', phone: '',
   email: '', website: '', businessSiteUrl: '', logo: '',
   primaryColor: '#71a5d6', taxEnabled: 'false', taxRate: '0', receiptFooter: 'Thank You !',
-  receiptShowAddress: 'true', receiptShowPhone: 'true', receiptShowEmail: 'false', receiptShowLogo: 'true'
+  receiptShowAddress: 'true', receiptShowPhone: 'true', receiptShowEmail: 'false', receiptShowLogo: 'true', repMaxDiscount: '5'
 };

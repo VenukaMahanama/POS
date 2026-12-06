@@ -3,6 +3,7 @@
 function getCustomers_() { return readAll_('Customers').map(function (x) { const o = pub_(x); o.discountPercent = Number(o.discountPercent) || 0; return o; }); }
 function saveCustomer_(p) {
   const id = str_(p.id, 40);
+  if (id && !isAdmin_()) throw UErr('Only an admin can change customer details. You can add new customers.');
   const o = {
     name: str_(p.name, 100, true, 'Name'), phone: String(p.phone || '').replace(/[^0-9+\-\s()]/g, '').slice(0, 25),
     email: str_(p.email, 100), address: str_(p.address, 200), route: str_(p.route, 60)
