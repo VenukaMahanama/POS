@@ -18,15 +18,21 @@ const store = {
         async loadProps() { const o: Record<string, string> = {}; (await tx`select key, value from pos_props`).forEach((r: any) => { o[r.key] = r.value }); return o },
         async loadSheets(names: string[]) {
           const o: Record<string, any[]> = {}; names.forEach(n => { o[n] = [] });
-          (await tx`select sheet, key, seq, data from pos_rows where sheet = any(${names}) order by seq`).forEach((r: any) => { o[r.sheet].push({ key: r.key, seq: Number(r.seq), data: r.data }) });
+          (await tx`select sheet, key, seq, data from pos_rows where sheet = any(${names}) order by seq`).forEach((r: any) => {
+            let d = r.data; if (typeof d === 'string') { try { d = JSON.parse(d) } catch (e) { } }
+            // SAFETY: a row we cannot read must never look "empty" (that would delete it). Stop instead.
+            if (!d || typeof d !== 'object' || Array.isArray(d)) throw new Error('Unreadable row ' + r.sheet + '/' + r.key);
+            o[r.sheet].push({ key: r.key, seq: Number(r.seq), data: d });
+          });
           return o;
         },
         async loadCache(keys: string[]) { const o: Record<string, string> = {}; (await tx`select key, value from pos_cache where key = any(${keys}) and expires_at > now()`).forEach((r: any) => { o[r.key] = r.value }); return o },
         async commit(d: any) {
           for (const x of d.deletes) await tx`delete from pos_rows where sheet = ${x.sheet} and key = ${x.key}`;
           if (d.upserts.length) {
+            // the data goes in as text and is turned into JSON by Postgres (passing jsonb[] stored it as a quoted string)
             await tx`insert into pos_rows (sheet, key, data)
-              select * from unnest(${d.upserts.map((x: any) => x.sheet)}::text[], ${d.upserts.map((x: any) => x.key)}::text[], ${d.upserts.map((x: any) => JSON.stringify(x.data))}::jsonb[])
+              select s, k, d::jsonb from unnest(${d.upserts.map((x: any) => x.sheet)}::text[], ${d.upserts.map((x: any) => x.key)}::text[], ${d.upserts.map((x: any) => JSON.stringify(x.data))}::text[]) as t(s, k, d)
               on conflict (sheet, key) do update set data = excluded.data, updated_at = now()`;
           }
           for (const c of d.cacheW) await tx`insert into pos_cache (key, value, expires_at) values (${c.key}, ${c.value}, now() + make_interval(secs => ${c.ttl}))
@@ -60,7 +66,7 @@ async function importFromSheets(payload: any) {
       L.forEach((o: any) => { const k = String(o[first]); if (k && !seen.has(k)) { seen.add(k); rows.push({ k, o }) } });
       for (let i = 0; i < rows.length; i += 500) {
         const part = rows.slice(i, i + 500);
-        await tx`insert into pos_rows (sheet, key, data) select * from unnest(${part.map(() => n)}::text[], ${part.map(x => x.k)}::text[], ${part.map(x => JSON.stringify(x.o))}::jsonb[])`;
+        await tx`insert into pos_rows (sheet, key, data) select s, k, d::jsonb from unnest(${part.map(() => n)}::text[], ${part.map(x => x.k)}::text[], ${part.map(x => JSON.stringify(x.o))}::text[]) as t(s, k, d)`;
       }
       counts[n] = rows.length;
     }

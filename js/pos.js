@@ -81,8 +81,6 @@ function setPay(m){S.pay=m;document.querySelectorAll('.payseg button').forEach(b
 function payExtra(){const e=$('#pe');if(!e)return;
  if(S.pay==='Cheque'){e.innerHTML='<div id="cq_pos">'+chqEd('pos')+'</div>';chqStat('pos')}
  else if(S.pay==='Credit'){if(!S.payDate)S.payDate=plusDays(30);e.innerHTML='<label>Due date* <small style="color:var(--m)">(30 days from today, change it if needed)</small></label><input type="date" value="'+esc(S.payDate)+'" oninput="S.payDate=this.value">'}
- else if(S.pay==='Cash'){const t=calc().total,rs=[...new Set([Math.ceil(t/100)*100,Math.ceil(t/500)*500,Math.ceil(t/1000)*1000,Math.ceil(t/5000)*5000])].filter(v=>v>0).slice(0,4);
-  e.innerHTML='<label>Cash received <small style="color:var(--m)">(optional: shows the change)</small></label><input type="number" id="cgv" min="0" step="any" value="'+esc(S.cashGiven||'')+'" oninput="S.cashGiven=this.value;chgShow()" placeholder="Amount the customer gave">'+(t>0?'<div class="row" style="gap:6px;margin-top:6px">'+rs.map(v=>'<button type="button" class="btn alt" style="flex:none;padding:6px 10px" onclick="S.cashGiven=\''+v+'\';$(\'#cgv\').value='+v+';chgShow()">'+money(v)+'</button>').join('')+'</div>':'')+'<div id="chg"></div>';chgShow()}
  else e.innerHTML=''}
 function chgShow(){const el=$('#chg');if(!el)return;if(S.cashGiven===''||S.cashGiven==null){el.innerHTML='';return}
  const ch=Math.round(((Number(S.cashGiven)||0)-calc().total)*100)/100;

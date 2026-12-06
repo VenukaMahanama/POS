@@ -124,6 +124,9 @@ function diff(state, run, SCHEMAS) {
       if (before[key] !== JSON.stringify(data)) out.upserts.push({ sheet: n, key, data });
     });
     Object.keys(before).forEach(k => { if (!seen[k]) out.deletes.push({ sheet: n, key: k }) });
+    // SAFETY: the POS never empties a whole sheet in one request; if that is about to happen, something is wrong. Stop.
+    const nb = Object.keys(before).length, nd = out.deletes.filter(x => x.sheet === n).length;
+    if (nb >= 3 && nd === nb) throw new Error('Refusing to delete every row of ' + n + '.');
   });
   out.cacheW = []; Object.keys(run.cacheW).forEach(k => { if (k.indexOf('\u0000ttl') < 0) out.cacheW.push({ key: k, value: run.cacheW[k], ttl: run.cacheW[k + '\u0000ttl'] || 600 }) });
   out.cacheDel = [...run.cacheDel]; out.propsW = run.propsW; out.propsDel = [...run.propsDel];
