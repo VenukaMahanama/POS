@@ -210,3 +210,6 @@ html.thm-anim *,html.thm-anim *::before,html.thm-anim *::after{transition:backgr
 .mbox .rc{background:#fff;color:#000;padding:16px 14px;border-radius:10px;border:1px solid var(--b)}
 .mbox .rc td,.mbox .rc th,.mbox .rc h2,.mbox .rc b,.mbox .rc small,.mbox .rc div{color:#000}
 .mbox .rc tr:hover{background:none}.mbox .rc td{border-bottom:0}
+/* the invoice preview: a wide window with a sheet of white paper */
+.mbox:has(.invwrap){max-width:860px}
+.invwrap{background:#fff;border:1px solid var(--b);border-radius:10px;padding:22px;overflow-x:auto}

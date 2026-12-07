@@ -59,7 +59,7 @@ const stat=(l,v)=>'<div class="card stat"><b>'+v+'</b><span>'+l+'</span></div>';
 
 /* ---- startup ---- */
 async function init(){
- document.head.insertAdjacentHTML('beforeend','<style>'+RCSS+'</style>');
+ document.head.insertAdjacentHTML('beforeend','<style>'+RCSS+INVCSS+'</style>');
  S.token=ss.get('tok')||'';try{S.user=JSON.parse(ss.get('usr')||'null')}catch(e){S.user=null}
  if(!S.token||!S.user){showLogin();return}
  await start()}
