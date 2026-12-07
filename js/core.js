@@ -85,7 +85,7 @@ async function refreshProducts(){S.products=await api('getProducts');S.phist={};
 // Blue panel on the left of the login page (wide screens). The name is remembered from the last login.
 function lbrand(){let n='';try{n=localStorage.getItem('pos_bn')||''}catch(e){}return '<div class="lbrand"><b>'+esc(n||'POS')+'</b><h3>Bills, stock and payments in one place.</h3><small>Works without internet too.</small></div>'}
 function applyBrand(){
- const s=S.settings,pc=String(s.primaryColor||'').toLowerCase(),col=/^#[0-9a-f]{6}$/.test(pc)&&pc!=='#71a5d6'?pc:'#1d4ed8',/* #71a5d6 was the old default colour: show the new blue */h=col.slice(1),R=document.documentElement.style;
+ const s=S.settings,pc=String(s.primaryColor||'').toLowerCase(),col=/^#[0-9a-f]{6}$/.test(pc)&&pc!=='#71a5d6'?pc:'#283897',/* #71a5d6 was the old default colour: show the new blue */h=col.slice(1),R=document.documentElement.style;
  R.setProperty('--p',col);R.setProperty('--pt',(parseInt(h.slice(0,2),16)*.299+parseInt(h.slice(2,4),16)*.587+parseInt(h.slice(4,6),16)*.114)>150?'#10202e':'#fff');
  $('#bn').textContent=(s.businessName||'My Business')+' POS';try{localStorage.setItem('pos_bn',s.businessName||'')}catch(e){}$('#bc').textContent=s.businessCategory?s.businessCategory+' Store':'';document.title=(s.businessName||'')+' POS';
  const l=$('#logo');if(s.logo){l.src=s.logo;l.style.display=''}else l.style.display='none';renderUsr()}
