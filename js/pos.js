@@ -188,10 +188,10 @@ function drawCC(){const c=S.cc,t=ymd(new Date()),all=c.bills||[],out=all.filter(
  (cred.length?'<h4 style="margin:14px 0 0">Still owed (rejected cheques first, then credit bills oldest first)</h4>'+cred.map(payCard).join(''):'')+(chq.length?'<h4 style="margin:14px 0 0">Cheques not yet banked</h4>'+chq.map(payCard).join(''):'')+(paid.length?'<h4 style="margin:14px 0 0">Paid bills</h4>'+paid.map(payCard).join(''):'');
  cred.concat(chq,paid).forEach(x=>{if(S.payOpen[x.id])loadRcpts(x.id,'pr')})}
 function ccSel(id){S.cc.sel=id;const c=S.cc,cred=c.bills.filter(x=>x.status!=='Paid'&&(x.type==='Credit'||x.status==='Rejected')),b=cred.find(x=>x.id===id),a=b?b.remaining:Math.round(cred.reduce((q,x)=>q+x.remaining,0)*100)/100;if($('#cca'))$('#cca').value=a}
-function ccMeth(){$('#ccx').innerHTML=$('#ccm').value==='Cheque'?chqDateBox('ccb'):''}
+function ccMeth(){$('#ccx').innerHTML=$('#ccm').value==='Cheque'?chqDateBox('ccqd'):''} // not 'ccb': that is the id of the whole credit-payment area
 function ccReceive(b){run(b,async()=>{const c=S.cc,a=Number($('#cca').value);if(!(a>0))throw new Error('Enter the amount.');
  const owed=Math.round(c.bills.filter(x=>x.status!=='Paid'&&(x.type==='Credit'||x.status==='Rejected')).reduce((q,x)=>q+x.remaining,0)*100)/100;
- const r=await api('receiveCollection',{paymentId:c.sel,customerId:c.cid,amount:a,method:$('#ccm').value,chequeDate:$('#ccb')?$('#ccb').value:'',date:$('#ccd')?$('#ccd').value:'',note:$('#ccn').value});
+ const r=await api('receiveCollection',{paymentId:c.sel,customerId:c.cid,amount:a,method:$('#ccm').value,chequeDate:$('#ccqd')?$('#ccqd').value:'',date:$('#ccd')?$('#ccd').value:'',note:$('#ccn').value});
  c.sel='';updDue();await loadCC();loadToday();payReceipt(r,Math.round((owed-a)*100)/100,'Total still owed by this customer')})}
 async function loadToday(){try{const t=ymd(new Date()),L=await api('getReceipts',{from:t,to:t}),e=$('#cct');if(!e)return;const by={};L.forEach(r=>{by[r.method]=(by[r.method]||0)+r.amount});
  e.innerHTML=L.length?table(['Customer','Bill','Paid by','Amount'],L.map(r=>[esc(r.customerName),esc(r.invoiceId),esc(r.method),'<b>'+money(r.amount)+'</b>']))+'<div style="margin-top:6px;font-size:13px;color:var(--m)">'+Object.keys(by).map(k=>esc(k)+': <b>'+money(by[k])+'</b>').join(' · ')+'</div>':'<div style="color:var(--m)">Nothing received yet today.</div>'}catch(e){}}
