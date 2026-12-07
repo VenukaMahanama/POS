@@ -21,6 +21,7 @@ function saveSettings_(p) {
     else if (k === 'repMaxDiscount') v = String(v).trim() === '' ? '' : String(num_(v, 'Highest discount for cashiers', 0, 100)); // empty = no limit
     else if (k === 'primaryColor') { v = String(v).trim(); if (!/^#[0-9a-fA-F]{6}$/.test(v)) throw UErr('Primary color must look like #71a5d6.'); }
     else if (k === 'logo' || k === 'website' || k === 'businessSiteUrl') v = safeUrl_(v);
+    else if (k === 'whatsapp') { v = String(v).replace(/[^\d+]/g, '').slice(0, 15); }
     else v = str_(v, 200, k === 'businessName', 'Business name');
     clean[k] = v;
   });

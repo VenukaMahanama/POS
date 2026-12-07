@@ -15,6 +15,7 @@
     "apps-script/Returns.gs",
     "apps-script/Expenses.gs",
     "apps-script/Reports.gs",
+    "apps-script/WebOrders.gs",
     "apps-script/Api.gs"
   ]
 }

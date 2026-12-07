@@ -25,7 +25,8 @@ function actions_() { // built on first use, so the order of the .gs files does 
   getProfitReport: getProfitReport_, getProductSales: getProductSales_, getProductHistory: getProductHistory_, getCustomerSales: getCustomerSales_,
   getCustomerPrices: getCustomerPrices_, saveCustomerPrice: saveCustomerPrice_, deleteCustomerPrice: deleteCustomerPrice_,
   backupNow: backupNow_, getBackupInfo: getBackupInfo_, setBackupTrigger: setBackupTrigger_,
-  getArchiveInfo: getArchiveInfo_, archiveOldSales: archiveOldSales_
+  getArchiveInfo: getArchiveInfo_, archiveOldSales: archiveOldSales_,
+  getPublicCatalog: getPublicCatalog_, publicOrder: publicOrder_, getWebOrders: getWebOrders_, setWebOrderStatus: setWebOrderStatus_
   };
   return ACTIONS_;
 }

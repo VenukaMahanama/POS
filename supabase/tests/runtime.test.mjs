@@ -42,4 +42,20 @@ const sales = db.rows.filter(x => x.sheet === 'Sales'), prod = db.rows.find(x =>
 check(sales.length === 1, 'exactly one sale saved (duplicate protection)');
 check(Number(prod.data.stock) === 8, 'stock went from 10 to 8');
 check(db.rows.some(x => x.sheet === 'Users'), 'admin user saved');
+// 3. the public customer site (no login): catalogue + web orders
+r = await call('getPublicCatalog', {}); check(r.success && r.data.products.length === 1, 'public catalogue lists the product');
+check(r.data.products[0].cost === undefined && r.data.products[0].stock === 'in', 'public catalogue hides cost and exact stock');
+r = await call('publicOrder', { name: 'Nimal', phone: '071 234 5678', items: [{ id: p.id, qty: 3, price: 1 }] });
+check(r.success && r.data.orderNo === 'WO-0001' && r.data.total === 42384, 'web order saved with the real price (3 x 14128): ' + JSON.stringify(r));
+r = await call('publicOrder', { name: 'Bot', phone: '0712345678', website: 'spam', items: [{ id: p.id, qty: 1 }] }); check(r.success && db.rows.filter(x => x.sheet === 'WebOrders').length === 1, 'honeypot order not saved');
+r = await call('publicOrder', { name: 'Nimal', phone: '12345', items: [{ id: p.id, qty: 1 }] }); check(!r.success && /phone/.test(r.error), 'bad phone refused');
+r = await call('publicOrder', { name: 'Nimal', phone: '0712345678', items: [{ id: 'nope', qty: 1 }] }); check(!r.success, 'unknown product refused');
+r = await call('publicOrder', { name: 'Nimal', phone: '0712345678', items: [{ id: p.id, qty: 1.5 }] }); check(!r.success, 'half quantity refused');
+await call('publicOrder', { name: 'Nimal', phone: '+94712345678', items: [{ id: p.id, qty: 1 }] }); await call('publicOrder', { name: 'Nimal', phone: '0712345678', items: [{ id: p.id, qty: 1 }] });
+r = await call('publicOrder', { name: 'Nimal', phone: '0712345678', items: [{ id: p.id, qty: 1 }] }); check(!r.success && /hour/.test(r.error), '4th order from one phone in an hour refused: ' + r.error);
+r = await call('getWebOrders', {}); check(!r.success, 'web orders need a login');
+r = await call('getWebOrders', { token: T }); check(r.success && r.data.length === 3 && r.data[2].items[0].qty === 3, 'staff see the web orders');
+r = await call('setWebOrderStatus', { token: T, id: r.data[0].id, status: 'Contacted' }); check(r.success, 'status changed');
+r = await call('saveSettings', { token: T, settings: { businessName: 'Ceylon Volt', whatsapp: '071-818 2732' } }); r = await call('getPublicCatalog', {}); check(r.data.business.whatsapp === '0718182732', 'WhatsApp number saved: ' + r.data.business.whatsapp);
+console.log('public site checks ok');
 console.log('ALL CHECKS PASSED');

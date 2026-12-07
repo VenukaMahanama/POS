@@ -30,7 +30,9 @@ const SCHEMAS = {
   // Every change of a product's selling price or cost price (who, when, from what to what)
   // Shift start: the opening cash in the drawer, entered when the cashier / rep starts the day
   Shifts: ['id', 'date', 'username', 'openingFloat', 'openedAt'],
-  PriceChanges: ['id', 'date', 'productId', 'sku', 'productName', 'field', 'oldValue', 'newValue', 'source', 'changedBy', 'createdAt']
+  PriceChanges: ['id', 'date', 'productId', 'sku', 'productName', 'field', 'oldValue', 'newValue', 'source', 'changedBy', 'createdAt'],
+  // Orders customers send from the public site (see WebOrders.gs)
+  WebOrders: ['id', 'orderNo', 'createdAt', 'name', 'shop', 'phone', 'address', 'note', 'itemsJson', 'total', 'status', 'handledBy', 'updatedAt']
 };
 // Columns stored as plain text so phone numbers, SKUs and dates are never reformatted by Sheets.
 const TEXT_COLS = ['id', 'key', 'value', 'sku', 'barcode', 'phone', 'date', 'invoiceId', 'saleId', 'productId', 'customerId', 'categoryId', 'createdAt', 'updatedAt', 'paidDate', 'receivedDate', 'chequeNo', 'orderNo', 'invoiceNo', 'sentDate', 'creditedDate', 'billDate', 'rejectedDate', 'deletedDate', 'deletedAt', 'paymentId', 'salt', 'hash', 'username', 'orderId', 'clientRef'];
@@ -45,5 +47,5 @@ const DEFAULTS = {
   address: '', city: '', country: 'Sri Lanka', phone: '',
   email: '', website: '', businessSiteUrl: '', logo: '',
   primaryColor: '#71a5d6', taxEnabled: 'false', taxRate: '0', receiptFooter: 'Thank You !',
-  receiptShowAddress: 'true', receiptShowPhone: 'true', receiptShowEmail: 'false', receiptShowLogo: 'true', repMaxDiscount: '5'
+  receiptShowAddress: 'true', receiptShowPhone: 'true', receiptShowEmail: 'false', receiptShowLogo: 'true', repMaxDiscount: '5', whatsapp: ''
 };
