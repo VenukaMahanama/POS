@@ -25,7 +25,6 @@ nav button.on{background:var(--pl);color:var(--p);font-weight:700;box-shadow:ins
 nav button.on .ic{color:var(--p)}
 nav button .lb{flex:1}
 .nb{background:var(--bd);color:#fff;border-radius:99px;font-size:11px;font-weight:600;padding:1px 7px;margin-left:4px}
-.thm{width:36px;min-width:36px!important;padding:0!important;display:inline-flex;align-items:center;justify-content:center}.thm svg{width:18px;height:18px}
 .usr{margin:auto 12px 12px;padding:10px 12px;border-radius:var(--r);background:var(--bg);font-size:13px;color:var(--t);cursor:pointer}.usr:hover{background:var(--soft)}
 
 /* ---- top bar ---- */
@@ -192,3 +191,16 @@ html[data-theme=dark] .rsz:hover,html[data-theme=dark] .rsz.on{background:#3b3c4
 html[data-theme=dark] .chip:hover{border-color:#6b6c72}html[data-theme=dark] .prod:hover{border-color:#4f8f6b;box-shadow:0 6px 18px #0006}
 html[data-theme=dark] .prod .ppr s{color:#8e8f95}html[data-theme=dark] .lbox{box-shadow:none}
 html[data-theme=dark] .payseg button.on{box-shadow:0 1px 3px #0008}
+
+/* ---- theme switch (top-right corner) + change animation ---- */
+.thmseg{display:inline-flex;align-items:center;gap:2px;padding:3px;border-radius:999px;background:var(--soft);border:1px solid var(--b)}
+.thmseg button{width:34px;height:30px;border:0;border-radius:999px;background:transparent;color:var(--m);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background-color .25s,color .25s,box-shadow .25s}
+.thmseg button:hover{color:var(--t)}
+.thmseg button svg{width:17px;height:17px;transition:transform .5s cubic-bezier(.34,1.56,.64,1)}
+.thmseg button.on{background:var(--card);color:var(--p);box-shadow:0 1px 4px #0f172a26}
+.thmseg button.on svg{transform:rotate(360deg) scale(1.12)}
+html[data-theme=dark] .thmseg button.on{color:var(--pa);box-shadow:0 1px 4px #0008}
+.thmseg button:focus-visible{outline:2px solid var(--g);outline-offset:1px}
+html.thm-anim *,html.thm-anim *::before,html.thm-anim *::after{transition:background-color .4s ease,color .4s ease,border-color .4s ease,box-shadow .4s ease!important}
+::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+@media(prefers-reduced-motion:reduce){.thmseg button svg{transition:none}}
