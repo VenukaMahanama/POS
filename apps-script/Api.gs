@@ -58,6 +58,8 @@ function handle_(action, payload) {
   } catch (e) {
     if (e && e.user) return { success: false, error: e.message };
     console.error(e && e.stack || e);
+    // backups: show Google's own reason (e.g. Drive permission missing), so it can be fixed
+    if (/^(backupNow|mirrorBackup|mirrorBackupTrigger|setBackupTrigger)$/.test(action)) return { success: false, error: 'Backup failed: ' + String(e && e.message || e).slice(0, 300) };
     return { success: false, error: 'Something went wrong. Please try again.' };
   } finally {
     READ_CACHE_ON_ = false;
