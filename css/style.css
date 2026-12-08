@@ -213,3 +213,40 @@ html.thm-anim *,html.thm-anim *::before,html.thm-anim *::after{transition:backgr
 /* the invoice preview: a wide window with a sheet of white paper */
 .mbox:has(.invwrap){max-width:860px}
 .invwrap{background:#fff;border:1px solid var(--b);border-radius:10px;padding:22px;overflow-x:auto}
+
+/* ---- motion (js/fx.js): spotlight borders, tilt, magnetic button, reveal, frosted top bar, back to top ----
+   Mouse effects only with a real mouse; everything off when the device asks for reduced motion. */
+html{scroll-behavior:smooth;--spot:rgba(40,56,151,.55);--spotbg:rgba(40,56,151,.045)}
+html[data-theme=dark]{--spot:rgba(95,211,148,.6);--spotbg:rgba(95,211,148,.05)}
+.card,.prod{position:relative}
+.card::before,.kpi::before,.prod::before{content:'';position:absolute;inset:-1px;border-radius:inherit;padding:1px;pointer-events:none;opacity:0;transition:opacity .3s;
+ background:radial-gradient(260px circle at var(--mx,-999px) var(--my,-999px),var(--spot),transparent 65%);
+ -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+.prod::after,.kpi::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .3s;background:radial-gradient(200px circle at var(--mx,-999px) var(--my,-999px),var(--spotbg),transparent 70%)}
+html.fx-mouse .card::before,html.fx-mouse .kpi::before,html.fx-mouse .prod::before,html.fx-mouse .prod::after,html.fx-mouse .kpi::after{opacity:1}
+.kpi{transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s;will-change:transform}
+.kpi:hover{box-shadow:0 12px 28px #0f172a1a}
+.btn.go{transition:transform .35s cubic-bezier(.34,1.56,.64,1),filter .15s,box-shadow .2s}
+.btn.go:not(:disabled):hover{box-shadow:0 10px 26px #05843f47}
+/* hover + press feedback */
+.btn,.chip,nav button,.prod{transition:background-color .15s,border-color .15s,color .15s,box-shadow .2s,transform .12s}
+.btn:not(.go):not(:disabled):hover{transform:translateY(-1px);box-shadow:0 4px 12px #0f172a14}
+.btn:not(:disabled):active,.chip:active,.prod:active{transform:scale(.97)!important}
+nav button:hover .ic{transform:translateX(2px)}nav button .ic{transition:transform .2s,color .15s}
+/* reveal when a page opens */
+.fx-rv{opacity:0;transform:translateY(12px)}
+.fx-rv.fx-in{opacity:1;transform:none;transition:opacity .45s ease var(--d,0ms),transform .55s cubic-bezier(.2,.8,.2,1) var(--d,0ms)}
+.kpi.fx-rv.fx-in{transition:opacity .45s ease var(--d,0ms),transform .25s cubic-bezier(.2,.8,.2,1)}
+/* frosted, smaller top bar after scrolling */
+.top{transition:min-height .25s,padding .25s,background-color .25s,box-shadow .25s}
+.top h2{transition:font-size .25s}
+html.fx-scrolled .top{min-height:52px;padding-top:6px;padding-bottom:6px;background:color-mix(in srgb,var(--card) 74%,transparent);-webkit-backdrop-filter:saturate(1.6) blur(14px);backdrop-filter:saturate(1.6) blur(14px);box-shadow:0 6px 20px #0f172a14}
+html.fx-scrolled .top h2{font-size:18px}
+/* back to top */
+.totop{position:fixed;right:22px;bottom:22px;z-index:35;width:46px;height:46px;border-radius:50%;border:1px solid var(--b);background:var(--card);color:var(--p);box-shadow:0 8px 24px #0f172a26;cursor:pointer;display:flex;align-items:center;justify-content:center;opacity:0;transform:translateY(16px) scale(.9);pointer-events:none;transition:opacity .25s,transform .3s cubic-bezier(.34,1.56,.64,1)}
+.totop svg{width:20px;height:20px}.totop.show{opacity:1;transform:none;pointer-events:auto}.totop:hover{transform:translateY(-2px)}
+html[data-theme=dark] .totop{color:var(--pa)}
+body:has(.cartbar.show) .totop{bottom:92px}
+@media(max-width:899px){.totop{bottom:86px;right:14px}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.fx-rv{opacity:1;transform:none}.kpi,.btn.go,.btn,.chip,.prod,.totop,.top{transition:none!important}.card::before,.kpi::before,.prod::before,.prod::after,.kpi::after{display:none}}
+@media (hover:none){.card::before,.kpi::before,.prod::before,.prod::after,.kpi::after{display:none}}
