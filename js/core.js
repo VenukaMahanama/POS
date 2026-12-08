@@ -42,9 +42,14 @@ async function api(action,payload={}){
  let r;
  try{const res=await fetch(GOOGLE_SCRIPT_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,payload})});r=await res.json()}
  catch(e){throw new Error(action.indexOf('get')===0?'Could not reach the server. Check your internet and try again.':'Could not reach the server. Check your internet, then check whether the change was saved before retrying.')}
+ if(r&&r.error==='MOVED'&&r.data&&r.data.to){dbMoved(r.data.to);throw new Error('The shop has moved to '+(r.data.to==='supabase'?'the new database':'Google Sheets')+'. Opening it now…')}
  if(r&&r.error==='LOGIN_REQUIRED'){if(S.token){S.token='';ss.del('tok');ss.del('usr');showLogin()}throw new Error('Please log in again.')}
  if(!r||!r.success)throw new Error((r&&r.error)||'Request failed.');
  return r.data}
+// The live database answered 'MOVED': this browser follows it (Supabase <-> Google Sheets), logs in again there.
+// Each server only answers MOVED when the OTHER one is the live database, so every device ends up on the same one.
+function dbMoved(to){if(to!=='supabase'&&to!=='google')return;try{const t=Number(sessionStorage.getItem('pos_moved_at')||0);if(Date.now()-t<20000)return;sessionStorage.setItem('pos_moved_at',String(Date.now()));localStorage.setItem('pos_backend',to);
+ Object.keys(localStorage).filter(k=>k.indexOf('swr:')===0).forEach(k=>localStorage.removeItem(k))}catch(e){}ss.del('tok');ss.del('usr');setTimeout(()=>location.reload(),600)}
 async function run(b,f){if(b)b.disabled=true;try{await f()}catch(e){toast(e.message||'Something went wrong.','err')}finally{if(b)b.disabled=false}}
 
 /* ---- ui helpers ---- */

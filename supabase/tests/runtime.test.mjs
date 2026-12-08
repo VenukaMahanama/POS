@@ -58,4 +58,24 @@ r = await call('getWebOrders', { token: T }); check(r.success && r.data.length =
 r = await call('setWebOrderStatus', { token: T, id: r.data[0].id, status: 'Contacted' }); check(r.success, 'status changed');
 r = await call('saveSettings', { token: T, settings: { businessName: 'Ceylon Volt', whatsapp: '071-818 2732' } }); r = await call('getPublicCatalog', {}); check(r.data.business.whatsapp === '0718182732', 'WhatsApp number saved: ' + r.data.business.whatsapp);
 console.log('public site checks ok');
+// 4. Google Sheets as a copy of Supabase (Mirror.gs): needs the key; apply changed rows; replace a whole sheet; read-only mode
+const KEY = 'k'.repeat(40); db.props.ROBOT_KEY = KEY;
+r = await call('mirrorApply', { robotKey: 'wrong', ops: [] }); check(!r.success, 'mirror actions refuse a wrong key');
+const cust = (o) => ({ id: o.id, name: o.name, phone: '', email: '', address: '', createdAt: '2026-12-08 10:00:00', updatedAt: '', discountPercent: 0, route: '' });
+const before = db.rows.filter(x => x.sheet === 'Customers').length;
+r = await call('mirrorApply', { robotKey: KEY, ops: [{ sheet: 'Customers', key: 'CM1', data: cust({ id: 'CM1', name: 'Mirror A' }) }, { sheet: 'Customers', key: 'CM2', data: cust({ id: 'CM2', name: 'Mirror B' }) }] });
+check(r.success && r.data.upserts === 2 && db.rows.filter(x => x.sheet === 'Customers').length === before + 2, 'mirrorApply adds rows: ' + JSON.stringify(r));
+r = await call('mirrorApply', { robotKey: KEY, ops: [{ sheet: 'Customers', key: 'CM1', data: cust({ id: 'CM1', name: 'Mirror A2' }) }, { sheet: 'Customers', key: 'CM2', data: null }] });
+check(r.success && r.data.deletes === 1 && db.rows.find(x => x.key === 'CM1').data.name === 'Mirror A2' && !db.rows.find(x => x.key === 'CM2'), 'mirrorApply updates and deletes');
+r = await call('mirrorApply', { robotKey: KEY, ops: [{ sheet: 'NoSuchSheet', key: 'x', data: {} }] }); check(!r.success, 'unknown sheet refused');
+r = await call('mirrorReplace', { robotKey: KEY, sheet: 'Expenses', rows: [] }); check(r.success && db.rows.filter(x => x.sheet === 'Expenses').length === 0, 'mirrorReplace empties a sheet');
+r = await call('mirrorReplace', { robotKey: KEY, sheet: 'Customers', rows: [cust({ id: 'CZ1', name: 'Only one' })] });
+check(r.success && db.rows.filter(x => x.sheet === 'Customers').length === 1, 'mirrorReplace leaves exactly the rows sent: ' + db.rows.filter(x => x.sheet === 'Customers').length);
+r = await call('mirrorSetMode', { robotKey: KEY, on: true }); check(r.success, 'mirror mode on');
+r = await call('getProducts', { token: T }); check(!r.success && r.error === 'MOVED' && r.data.to === 'supabase', 'read-only copy sends browsers to Supabase');
+r = await call('createSale', { token: T, items: [] }); check(!r.success && r.error === 'MOVED', 'no sales on the read-only copy');
+r = await call('mirrorApply', { robotKey: KEY, ops: [] }); check(r.success, 'the copy still accepts changes from Supabase');
+r = await call('exportAll', { token: T }); check(r.success, 'export still works for the move');
+r = await call('mirrorSetMode', { robotKey: KEY, on: false }); r = await call('getProducts', { token: T }); check(r.success, 'mirror mode off: normal again');
+console.log('mirror checks ok');
 console.log('ALL CHECKS PASSED');

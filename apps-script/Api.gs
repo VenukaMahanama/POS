@@ -26,7 +26,8 @@ function actions_() { // built on first use, so the order of the .gs files does 
   getCustomerPrices: getCustomerPrices_, saveCustomerPrice: saveCustomerPrice_, deleteCustomerPrice: deleteCustomerPrice_,
   backupNow: backupNow_, getBackupInfo: getBackupInfo_, setBackupTrigger: setBackupTrigger_,
   getArchiveInfo: getArchiveInfo_, archiveOldSales: archiveOldSales_,
-  getPublicCatalog: getPublicCatalog_, publicOrder: publicOrder_, getWebOrders: getWebOrders_, setWebOrderStatus: setWebOrderStatus_
+  getPublicCatalog: getPublicCatalog_, publicOrder: publicOrder_, getWebOrders: getWebOrders_, setWebOrderStatus: setWebOrderStatus_,
+  mirrorApply: mirrorApply_, mirrorReplace: mirrorReplace_, mirrorBackup: mirrorBackup_, mirrorBackupInfo: mirrorBackupInfo_, mirrorBackupTrigger: mirrorBackupTrigger_, mirrorSetMode: mirrorSetMode_
   };
   return ACTIONS_;
 }
@@ -40,7 +41,9 @@ function handle_(action, payload) {
     ensureDb_();
     payload = payload && typeof payload === 'object' ? payload : {};
     CUR_ = null;
-    if (ROBOT_ACTIONS.indexOf(action) > -1) { // the shop-Mac robot: a long secret key instead of a login, and only these actions
+    // After the move to Supabase these sheets are a read-only copy: send every browser to the new database (see Mirror.gs).
+    if (mirrorOn_() && MIRROR_ALLOWED_.indexOf(action) < 0) return { success: false, error: 'MOVED', data: { to: 'supabase' } };
+    if (ROBOT_ACTIONS.indexOf(action) > -1 || MIRROR_ACTIONS.indexOf(action) > -1) { // the shop-Mac robot and the Supabase copy job: a long secret key instead of a login, and only these actions
       const key = PropertiesService.getScriptProperties().getProperty('ROBOT_KEY') || '';
       if (key.length < 24 || String(payload.robotKey || '') !== key) throw UErr('The robot key is wrong or not set up in Apps Script (Project Settings > Script properties > ROBOT_KEY).');
       CUR_ = { id: 'robot', username: 'sfa-robot', role: 'Robot' };

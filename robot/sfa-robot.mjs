@@ -15,6 +15,7 @@ import { dirname, join } from 'node:path';
 
 const DIR = dirname(fileURLToPath(import.meta.url));
 const cfg = JSON.parse(readFileSync(join(DIR, 'config.json'), 'utf8'));
+const POS_URLS = { google: 'https://script.google.com/macros/s/AKfycbwC4fMhc-NTsI6RN4nNZpEHgED7RSMS9PoVIOwwyxG3Tw5Ehuszp05HoTsjqicKsfc5MA/exec', supabase: 'https://ntgzyrotctfcotaevtac.supabase.co/functions/v1/pos' };
 const BASE = (cfg.sfaUrl || 'http://kclsfa.acl.lk:8796').replace(/\/+$/, '');
 const args = process.argv.slice(2), dry = args.includes('--dry-run');
 const DAYS = Number(args[args.indexOf('--days') + 1]) > 0 && args.includes('--days') ? Number(args[args.indexOf('--days') + 1]) : (Number(cfg.days) || 7);
@@ -143,8 +144,14 @@ async function main() {
   if (!invoices.length) { log('No invoices found.'); writeFileSync(join(DIR, 'last-run.json'), JSON.stringify({ at: new Date(), found: 0 })); return }
   if (dry) { console.log(JSON.stringify(invoices, null, 2)); return }
   // 4. send to the POS
-  const res = await fetch(cfg.posUrl, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+  const send = u => fetch(u, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
     body: JSON.stringify({ action: 'importSfaInvoices', payload: { robotKey: key, invoices } }) }).then(r => r.json());
+  let res = await send(cfg.posUrl);
+  // The POS moved to the other database (Google Sheets <-> Supabase): follow it and remember the new address.
+  if (res && res.error === 'MOVED' && res.data && POS_URLS[res.data.to]) {
+    cfg.posUrl = POS_URLS[res.data.to]; writeFileSync(join(DIR, 'config.json'), JSON.stringify(cfg, null, 2));
+    log('The POS moved to ' + res.data.to + '; using ' + cfg.posUrl + ' from now on.'); res = await send(cfg.posUrl);
+  }
   if (!res.success) throw new Error('The POS refused the invoices: ' + res.error);
   const r = res.data;
   log('POS: added ' + r.added.length + ' [' + r.added.join(', ') + '], already there ' + r.skipped.length + (r.unpriced.length ? ', NO PRICE: ' + r.unpriced.join(', ') : '') + (r.failed.length ? ', FAILED: ' + r.failed.join(' | ') : ''));

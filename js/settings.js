@@ -15,15 +15,24 @@ function drawArchive(){run(null,async()=>{const a=await api('getArchiveInfo',{})
 function arcRun(b,n,cut){if(!confirm('Move '+n+' sale(s) dated before '+cut+' to the archive sheet?\n\nA full backup is saved first. After this, reports start from '+cut+'.'))return;
  run(b,async()=>{const r=await api('archiveOldSales',{});await loadAll();toast(r.moved?'Archived '+r.moved+' sale(s). Backup saved first.':'Nothing to archive.','ok');drawArchive()})}
 /* ---- moving to the new, faster database (Supabase) ---- */
+// Database card: on Google Sheets → "Move the shop to the new database"; on Supabase → how up to date the Google Sheets copy is, and "Go back".
 function drawNewDb(){const el=$('#nsb');if(!el)return;const sb=BACKEND==='supabase';
- el.innerHTML='<h3>⚡ New, faster database (Supabase)</h3><p style="color:var(--m);font-size:13px">This browser uses: <b>'+(sb?'the NEW database (Supabase, test)':'Google Sheets')+'</b>. The shop keeps using Google Sheets until you decide to switch.</p>'+
- (sb?'':'<p style="font-size:13px">1. <b>Copy data</b> copies everything from Google Sheets into the new database (it replaces what was copied before). Takes about a minute.</p>')+
- '<div class="row">'+(sb?'':'<button class="btn" onclick="nsbCopy(this)">1. Copy data to the new database</button>')+(sb?'<a class="btn alt" href="?backend=google">Back to Google Sheets</a>':'<a class="btn alt" href="?backend=supabase">2. Try the POS on the new database</a>')+'</div><div id="nsbr" style="margin-top:8px;font-size:13px"></div>'}
-function nsbCopy(b){if(!confirm('Copy all data from Google Sheets to the new database now? (The new database is only a test copy for now.)'))return;
- run(b,async()=>{$('#nsbr').textContent='Copying… this can take a minute.';
-  const r=await fetch(SUPABASE_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'importFromSheets',payload:{token:S.token}})}).then(x=>x.json());
+ if(!sb){el.innerHTML='<h3>⚡ Move to the new, faster database (Supabase)</h3><p style="color:var(--m);font-size:13.5px">The shop runs on <b>Google Sheets</b>. Moving takes about a minute: Google Sheets is locked, a final copy goes to the new database, then <b>every computer and phone switches by itself</b> (everyone logs in again).</p>'+
+  '<p style="font-size:13.5px">After the move, <b>every change is also copied to these Google Sheets</b> within seconds, the whole database again every night, and Backup keeps saving to Google Drive. You can move back at any time.</p>'+
+  '<div class="row"><button class="btn" style="flex:none" onclick="goLive(this)">Move the shop to the new database</button></div><div id="nsbr" style="margin-top:8px;font-size:13.5px"></div>';return}
+ el.innerHTML='<h3>⚡ Database: Supabase (live)</h3><div id="nsbr" style="font-size:13.5px;color:var(--m)">Checking the Google Sheets copy…</div><div class="row" style="margin-top:10px"><button class="btn alt" style="flex:none" onclick="drawNewDb()">Refresh</button><button class="btn alt" style="flex:none" onclick="goBack(this)">Go back to Google Sheets</button></div>';
+ run(null,async()=>{const m=await api('mirrorStatus',{}),e=$('#nsbr');if(!e)return;
+  e.innerHTML='Live since <b>'+esc(fmtDT(m.liveSince))+'</b>.<br>Google Sheets copy: '+(m.waiting?'<b style="color:var(--wn)">'+m.waiting+' change(s) waiting</b>'+(m.error?' (last try: '+esc(m.error)+')':'')+' — they are sent automatically.':'<b style="color:var(--ok)">up to date</b>')+
+  (m.lastSent?' · last change copied '+esc(fmtDT(m.lastSent)):'')+'<br>Last full nightly copy: '+(m.lastFull?esc(fmtDT(m.lastFull)):'not yet (runs every night)')})}
+function goLive(b){if(!confirm('Move the whole shop to the new database now?\n\n• Google Sheets becomes a read-only copy (every change is still copied there).\n• All computers and phones switch by themselves; everyone logs in again.\n• Make sure no one is in the middle of a sale.'))return;
+ run(b,async()=>{$('#nsbr').textContent='Moving… about a minute. Do not close this page.';
+  const r=await fetch(SUPABASE_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'goLive',payload:{token:S.token}})}).then(x=>x.json());
   if(!r.success)throw new Error(r.error);const c=r.data.counts,t=r.data.totals||{};
-  $('#nsbr').innerHTML='✅ Copied: '+Object.keys(c).filter(k=>c[k]).map(k=>esc(k)+' '+c[k]).join(' · ')+(t.Sales?'<br>Sales total checked: '+money(t.Sales.total):'')+'<br>Now click <b>2. Try the POS on the new database</b> (log in again there).';toast('Data copied to the new database','ok')})}
+  $('#nsbr').innerHTML='✅ Moved: '+Object.keys(c).filter(k=>c[k]).map(k=>esc(k)+' '+c[k]).join(' · ')+(t.Sales?'<br>Sales total checked: '+money(t.Sales.total):'')+'<br>Opening the new database… log in again.';
+  toast('The shop now runs on the new database','ok');setTimeout(()=>{try{localStorage.setItem('pos_backend','supabase')}catch(e){}ss.del('tok');ss.del('usr');location.reload()},2500)})}
+function goBack(b){if(!confirm('Move the shop back to Google Sheets?\n\nGoogle Sheets is brought fully up to date first, then every device switches back by itself.'))return;
+ run(b,async()=>{$('#nsbr').textContent='Copying everything to Google Sheets… about a minute.';await api('goBackToSheets',{});toast('The shop runs on Google Sheets again','ok');
+  setTimeout(()=>{try{localStorage.setItem('pos_backend','google')}catch(e){}ss.del('tok');ss.del('usr');location.reload()},1500)})}
 function bkNow(b){run(b,async()=>{await api('backupNow',{});toast('Backup saved to Google Drive','ok');drawBackup()})}
 function bkTog(on,b){run(b,async()=>{await api('setBackupTrigger',{enable:!!on});toast(on?'Daily backup is ON':'Daily backup is OFF','ok');drawBackup()})}
 

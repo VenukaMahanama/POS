@@ -16,6 +16,7 @@
     "apps-script/Expenses.gs",
     "apps-script/Reports.gs",
     "apps-script/WebOrders.gs",
+    "apps-script/Mirror.gs",
     "apps-script/Api.gs"
   ]
 }

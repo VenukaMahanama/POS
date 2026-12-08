@@ -136,7 +136,7 @@ function diff(state, run, SCHEMAS) {
 /* ---------- the request runner ---------- */
 export function createRuntime(makeBackend, store) {
   const SCHEMAS = makeBackend({}).SCHEMAS;
-  return async function handle(bodyText) {
+  const handle = async function handle(bodyText) {
     let action = ''; try { action = String(JSON.parse(bodyText).action || '') } catch (e) { }
     const write = !(action.indexOf('get') === 0 || action === 'authStatus');
     return store.transaction(write, async tx => {
@@ -159,5 +159,7 @@ export function createRuntime(makeBackend, store) {
       throw new Error('The request needed too many steps.');
     });
   };
+  handle.SCHEMAS = SCHEMAS; // the sheet names and columns, for the copy to Google Sheets
+  return handle;
 }
 export { sha256, fmtDate };
