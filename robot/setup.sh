@@ -65,9 +65,9 @@ cat > "$PLIST" <<PL
   <key>Label</key><string>$LABEL</string>
   <key>ProgramArguments</key><array><string>$NODE</string><string>$DIR/sfa-robot.mjs</string></array>
   <key>WorkingDirectory</key><string>$DIR</string>
-  <key>RunAtLoad</key><false/>
+  <key>RunAtLoad</key><true/>
   <key>KeepAlive</key><false/>
-  <key>StartCalendarInterval</key><dict><key>Hour</key><integer>$HOUR</integer><key>Minute</key><integer>0</integer></dict>
+  <key>StartCalendarInterval</key><array><dict><key>Hour</key><integer>$HOUR</integer><key>Minute</key><integer>0</integer></dict><dict><key>Hour</key><integer>$((HOUR+2))</integer><key>Minute</key><integer>0</integer></dict><dict><key>Hour</key><integer>$((HOUR+4))</integer><key>Minute</key><integer>0</integer></dict></array>
   <key>EnvironmentVariables</key><dict><key>PATH</key><string>$(dirname "$NODE"):/usr/bin:/bin:/usr/sbin:/sbin</string></dict>
   <key>StandardOutPath</key><string>$DIR/launchd.log</string>
   <key>StandardErrorPath</key><string>$DIR/launchd.log</string>
@@ -75,7 +75,7 @@ cat > "$PLIST" <<PL
 PL
 launchctl bootout "gui/$(id -u)/$LABEL" >/dev/null 2>&1 || true
 launchctl bootstrap "gui/$(id -u)" "$PLIST" || stop "Could not set the daily schedule."
-ok "Scheduled: every day at ${HOUR}:00 (if the Mac is asleep then, it runs when it wakes up). It closes itself after each run."
+ok "Scheduled: every day at ${HOUR}:00, with extra tries 2 and 4 hours later and when the Mac starts (it only works once a day). It closes itself after each run."
 
 say "First run now"
 "$NODE" sfa-robot.mjs && ok "All done." || bad "The first run had a problem: see the message above and $DIR/robot.log"

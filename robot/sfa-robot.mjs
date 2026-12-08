@@ -98,7 +98,19 @@ async function register() { // used by setup.sh: registers this Mac's robot key 
   console.log('OK: robot key registered with the POS (by ' + r.data.setBy + ').');
 }
 
+// The schedule starts the robot at 4 pm, 6 pm, 8 pm and when the Mac starts (in case it was off or asleep at 4).
+// Only the first of these that works each day does anything; the others see today's run and close at once.
+// Invoices appear on the SFA site after 3 pm, so a start before 3 pm waits for the next time. --now skips both checks.
+function doneToday() {
+  if (args.includes('--now') || dry) return '';
+  const now = new Date();
+  if (now.getHours() < 15) return 'too early (Kelani invoices appear after 3 pm)';
+  try { const l = JSON.parse(readFileSync(join(DIR, 'last-run.json'), 'utf8')), at = new Date(l.at);
+    if (at.toDateString() === now.toDateString() && at.getHours() >= 15) return 'already done today at ' + at.toTimeString().slice(0, 5); } catch (e) { }
+  return '';
+}
 async function main() {
+  const skip = doneToday(); if (skip) { log('Nothing to do: ' + skip + '.'); return }
   const key = secret('robot-key');
   log('Start: last ' + DAYS + ' day(s)' + (dry ? ' (dry run)' : ''));
   const browser = await chromium.launch({ headless: true });
@@ -159,8 +171,8 @@ async function main() {
   if (r.added.length) notify(r.added.length + ' new Kelani invoice(s) added to POS > Invoices' + (r.unpriced.length ? ' (' + r.unpriced.length + ' item(s) need a price)' : '') + '. Press Receive when the goods arrive.');
   if (r.failed.length) notify('Some invoices could not be added: ' + r.failed.join(' | '));
 }
-// Runs once and ends. If the SFA site hangs, it stops itself after 10 minutes (and tries again tomorrow at 4 pm).
-const guard = setTimeout(() => { log('ERROR: stopped after 10 minutes (the SFA site did not answer)'); notify('Stopped: the SFA site did not answer. It will try again tomorrow at 4 pm.'); process.exit(1) }, 10 * 60 * 1000);
+// Runs once and ends. If the SFA site hangs, it stops itself after 10 minutes (and tries again at the next scheduled time).
+const guard = setTimeout(() => { log('ERROR: stopped after 10 minutes (the SFA site did not answer)'); notify('Stopped: the SFA site did not answer. It will try again at the next scheduled time.'); process.exit(1) }, 10 * 60 * 1000);
 if (args.includes('--test-login') || args.includes('--register')) {
   (args.includes('--register') ? register() : testLogin()).catch(e => { console.error('PROBLEM: ' + e.message); process.exitCode = 1 }).finally(() => clearTimeout(guard));
 } else {
