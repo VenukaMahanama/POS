@@ -71,7 +71,7 @@ function swrRefresh(a, p, k, e) {
 }
 let swrN = 0;
 function swrBusy(n) { swrN = Math.max(0, swrN + n); let el = document.getElementById('swrbar');
-  if (!el) { el = document.createElement('div'); el.id = 'swrbar'; el.style.cssText = 'position:fixed;right:14px;bottom:12px;z-index:60;padding:5px 11px;border-radius:99px;background:#eef3f9;color:#3b4b5c;font:600 12px system-ui,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.12);display:none'; document.body.appendChild(el) }
+  if (!el) { el = document.createElement('div'); el.id = 'swrbar'; el.style.cssText = 'position:fixed;right:14px;bottom:12px;z-index:60;padding:5px 11px;border-radius:99px;background:var(--soft);color:var(--t2);font:600 12px system-ui,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.12);display:none'; document.body.appendChild(el) }
   el.textContent = '↻ updating…'; el.style.display = swrN ? '' : 'none' }
 function swrChanged() { // newer data arrived for the screen that is showing
   if (!S.touched && !document.getElementById('modal')) { S.swrRedraw = true; render(); return }
