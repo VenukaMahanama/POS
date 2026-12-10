@@ -12,7 +12,7 @@ function drawArchive(){run(null,async()=>{const a=await api('getArchiveInfo',{})
  '<p>Ready to move: <b>'+a.salesToMove+'</b> sale(s) dated before '+esc(a.cutoff)+(a.deletedToMove?' and '+a.deletedToMove+' deleted-sale record(s)':'')+(a.keptOwed?'<br><span style="color:#8a5a00">Kept here because money is still owed: '+a.keptOwed+' bill(s)'+(a.keptOwedBills.length?' ('+a.keptOwedBills.map(esc).join(', ')+(a.keptOwed>a.keptOwedBills.length?', …':'')+')':'')+'</span>':'')+'</p>'+
  (a.lastRun?'<p style="font-size:13px">Last archived: '+esc(fmtDT(a.lastRun))+' ('+a.lastMoved+' sales)</p>':'')+
  '<div class="row">'+(a.salesToMove||a.deletedToMove?'<button class="btn" onclick="arcRun(this,'+a.salesToMove+',\''+esc(a.cutoff)+'\')">Archive '+a.salesToMove+' old sale(s)</button>':'<span style="color:var(--m)">Nothing to archive yet.</span>')+(a.archiveUrl?'<a class="btn alt" href="'+esc(a.archiveUrl)+'" target="_blank" rel="noopener">Open archive sheet</a>':'')+'</div>'})}
-function arcRun(b,n,cut){if(!confirm('Move '+n+' sale(s) dated before '+cut+' to the archive sheet?\n\nA full backup is saved first. After this, reports start from '+cut+'.'))return;
+async function arcRun(b,n,cut){if(!await askOk('Move '+n+' sale(s) dated before '+cut+' to the archive sheet?\n\nA full backup is saved first. After this, reports start from '+cut+'.'))return;
  run(b,async()=>{const r=await api('archiveOldSales',{});await loadAll();toast(r.moved?'Archived '+r.moved+' sale(s). Backup saved first.':'Nothing to archive.','ok');drawArchive()})}
 /* ---- moving to the new, faster database (Supabase) ---- */
 // Database card: on Google Sheets → "Move the shop to the new database"; on Supabase → how up to date the Google Sheets copy is, and "Go back".
@@ -24,13 +24,13 @@ function drawNewDb(){const el=$('#nsb');if(!el)return;const sb=BACKEND==='supaba
  run(null,async()=>{const m=await api('mirrorStatus',{}),e=$('#nsbr');if(!e)return;
   e.innerHTML='Live since <b>'+esc(fmtDT(m.liveSince))+'</b>.<br>Google Sheets copy: '+(m.waiting?'<b style="color:var(--wn)">'+m.waiting+' change(s) waiting</b>'+(m.error?' (last try: '+esc(m.error)+')':'')+' — they are sent automatically.':'<b style="color:var(--ok)">up to date</b>')+
   (m.lastSent?' · last change copied '+esc(fmtDT(m.lastSent)):'')+'<br>Last full nightly copy: '+(m.lastFull?esc(fmtDT(m.lastFull)):'not yet (runs every night)')})}
-function goLive(b){if(!confirm('Move the whole shop to the new database now?\n\n• Google Sheets becomes a read-only copy (every change is still copied there).\n• All computers and phones switch by themselves; everyone logs in again.\n• Make sure no one is in the middle of a sale.'))return;
+async function goLive(b){if(!await askOk('Move the whole shop to the new database now?\n\n• Google Sheets becomes a read-only copy (every change is still copied there).\n• All computers and phones switch by themselves; everyone logs in again.\n• Make sure no one is in the middle of a sale.'))return;
  run(b,async()=>{$('#nsbr').textContent='Moving… about a minute. Do not close this page.';
   const r=await fetch(SUPABASE_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'goLive',payload:{token:S.token}})}).then(x=>x.json());
   if(!r.success)throw new Error(r.error);const c=r.data.counts,t=r.data.totals||{};
   $('#nsbr').innerHTML='✅ Moved: '+Object.keys(c).filter(k=>c[k]).map(k=>esc(k)+' '+c[k]).join(' · ')+(t.Sales?'<br>Sales total checked: '+money(t.Sales.total):'')+'<br>Opening the new database… log in again.';
   toast('The shop now runs on the new database','ok');setTimeout(()=>{try{localStorage.setItem('pos_backend','supabase')}catch(e){}ss.del('tok');ss.del('usr');location.reload()},2500)})}
-function goBack(b){if(!confirm('Move the shop back to Google Sheets?\n\nGoogle Sheets is brought fully up to date first, then every device switches back by itself.'))return;
+async function goBack(b){if(!await askOk('Move the shop back to Google Sheets?\n\nGoogle Sheets is brought fully up to date first, then every device switches back by itself.'))return;
  run(b,async()=>{$('#nsbr').textContent='Copying everything to Google Sheets… about a minute.';await api('goBackToSheets',{});toast('The shop runs on Google Sheets again','ok');
   setTimeout(()=>{try{localStorage.setItem('pos_backend','google')}catch(e){}ss.del('tok');ss.del('usr');location.reload()},1500)})}
 function bkNow(b){run(b,async()=>{await api('backupNow',{});toast('Backup saved to Google Drive','ok');drawBackup()})}
@@ -39,10 +39,23 @@ function bkTog(on,b){run(b,async()=>{await api('setBackupTrigger',{enable:!!on})
 /* ---- settings ---- */
 function vSet(){
  const s=S.settings;
- $('#app').innerHTML=themeCard()+'<div class="card"><h3>Business settings</h3><form onsubmit="saveSet(event)">'+SF.map(f=>f[2]==='bool'?'<label style="color:var(--t);font-size:14px"><input type="checkbox" name="'+f[0]+'"'+(bool(s[f[0]])?' checked':'')+'>'+f[1]+'</label>':'<label>'+f[1]+'</label><input name="'+f[0]+'" type="'+f[2]+'"'+(f[0]==='businessName'?' required':'')+(f[2]==='number'?' min="0" max="100" step="any"':'')+' value="'+esc(s[f[0]]||(f[2]==='color'?'#71a5d6':''))+'">').join('')+'<button class="btn" type="submit" style="margin-top:14px">Save settings</button></form></div><div class="card" style="margin-top:12px" id="uc"></div><div class="card" style="margin-top:12px" id="bk"></div><div class="card" style="margin-top:12px" id="arc"></div><div class="card" style="margin-top:12px" id="nsb"></div>';drawUsers();drawBackup();drawArchive();drawNewDb()}
+ $('#app').innerHTML=setTabs()+themeCard()+'<form class="card setform" onsubmit="saveSet(event)">'+SGROUPS.map(g=>'<div class="sgrp" data-tab="'+g[0]+'"><h3>'+g[1]+'</h3><div class="sgrid">'+g[2].map(k=>sfField(SF.find(f=>f[0]===k),s)).join('')+'</div></div>').join('')+
+ '<button class="btn" type="submit" style="margin-top:16px">Save settings</button></form><div class="card" data-tab="users" id="uc"></div><div class="card" data-tab="data" id="bk"></div><div class="card" data-tab="data" id="arc"></div><div class="card" data-tab="data" id="nsb"></div>';
+ drawUsers();drawBackup();drawArchive();drawNewDb();setTab(S.setTab||'business')}
+// Settings in sections (tabs). The business fields are one form, split into groups; Save stores all of them.
+const SGROUPS=[['business','Business details',['businessName','businessCategory','phone','whatsapp','email','address','city','country','website','businessSiteUrl','logo']],
+ ['sales','Sales & tax',['currency','currencySymbol','repMaxDiscount','taxEnabled','taxRate']],
+ ['invoice','Invoice',['receiptFooter','receiptShowLogo','receiptShowAddress','receiptShowPhone','receiptShowEmail']],
+ ['look','Brand colour',['primaryColor']]];
+const STABS=[['business','Business','briefcase'],['sales','Sales & tax','tag'],['invoice','Invoice','receipt'],['look','Look','sun'],['users','Users','users'],['data','Backups & data','folder']];
+function sfField(f,s){if(!f)return '';return f[2]==='bool'?'<label class="sbool"><input type="checkbox" name="'+f[0]+'"'+(bool(s[f[0]])?' checked':'')+'>'+f[1]+'</label>':
+ '<div><label>'+f[1]+'</label><input name="'+f[0]+'" type="'+f[2]+'"'+(f[0]==='businessName'?' required':'')+(f[2]==='number'?' min="0" max="100" step="any"':'')+' value="'+esc(s[f[0]]||(f[2]==='color'?'#283897':''))+'"></div>'}
+function setTabs(){return '<div class="chips stabs" role="tablist">'+STABS.map(t=>'<button type="button" role="tab" class="chip" data-st="'+t[0]+'" onclick="setTab(\''+t[0]+'\')">'+ico(t[2])+' '+t[1]+'</button>').join('')+'</div>'}
+function setTab(t){S.setTab=t;document.querySelectorAll('.stabs .chip').forEach(c=>{const on=c.dataset.st===t;c.classList.toggle('on',on);c.setAttribute('aria-selected',on)});
+ document.querySelectorAll('#app [data-tab]').forEach(el=>{el.hidden=el.dataset.tab!==t});const f=$('.setform');if(f)f.hidden=!f.querySelector('.sgrp:not([hidden])')}
 function saveSet(e){e.preventDefault();run(e.submitter,async()=>{
  const o={};SF.forEach(f=>{const el=e.target.elements[f[0]];o[f[0]]=f[2]==='bool'?el.checked:el.value});
  S.settings=await api('saveSettings',{settings:o});applyBrand();await loadAll();toast('Settings saved','ok');go('dashboard')})}
 
 // Theme for THIS device (each computer / phone keeps its own choice).
-function themeCard(){const t=themeGet();return '<div class="card"><h3>Theme</h3><p style="margin:0 0 10px;color:var(--m);font-size:13.5px">Saved on this device only. System follows this computer\'s or phone\'s own light / dark setting.</p><div class="row" style="max-width:520px">'+['light','dark','system'].map(k=>'<button type="button" data-thm="'+k+'" class="btn'+(t===k?'':' alt')+'" onclick="themeSet(\''+k+'\',this)">'+THEMES[k][0].replace(' (follows this device)','')+'</button>').join('')+'</div></div>'}
+function themeCard(){const t=themeGet();return '<div class="card" data-tab="look"><h3>Theme</h3><p style="margin:0 0 10px;color:var(--m);font-size:13.5px">Saved on this device only. System follows this computer\'s or phone\'s own light / dark setting.</p><div class="row" style="max-width:520px">'+['light','dark','system'].map(k=>'<button type="button" data-thm="'+k+'" class="btn'+(t===k?'':' alt')+'" onclick="themeSet(\''+k+'\',this)">'+THEMES[k][0].replace(' (follows this device)','')+'</button>').join('')+'</div></div>'}

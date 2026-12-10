@@ -15,7 +15,7 @@ function expForm(i){
  const x=i===undefined?{date:ymd(new Date())}:S.exps[i];
  modal('<h3>'+(i===undefined?'Add':'Edit')+' expense</h3><form onsubmit="saveExp(event,\''+esc(x.id||'')+'\')"><label>Category*</label><input name="category" required list="ec" value="'+esc(x.category)+'"><datalist id="ec"><option>Rent</option><option>Fuel</option><option>Wages</option><option>Utilities</option><option>Other</option></datalist><label>Amount*</label><input name="amount" type="number" min="0.01" step="any" required value="'+esc(x.amount)+'"><label>Date*</label><input name="date" type="date" required value="'+esc(x.date)+'"><label>Description</label><input name="description" value="'+esc(x.description)+'">'+btns()+'</form>')}
 function saveExp(e,id){e.preventDefault();run(e.submitter,async()=>{const d=fd(e.target);if(id)d.id=id;await api(id?'updateExpense':'saveExpense',d);closeModal();toast('Expense saved','ok');vExp()})}
-function delExp(id){if(!confirm('Delete this expense?'))return;run(null,async()=>{await api('deleteExpense',{id});toast('Expense deleted','ok');vExp()})}
+async function delExp(id){if(!await askOk('Delete this expense?'))return;run(null,async()=>{await api('deleteExpense',{id});toast('Expense deleted','ok');vExp()})}
 
 /* ---- reports ---- */
 function vRep(){
@@ -30,7 +30,7 @@ function loadRep(){run(null,async()=>{
  '<div class="card"><h3>Best-selling products</h3>'+(r.bestSellers.length?table(['Product','Qty sold','Revenue'],r.bestSellers.slice(0,10).map(x=>[esc(x.name),x.quantity,money(x.revenue)])):'<div class="empty">No data yet.</div>')+'</div>'+
  '<div class="card"><h3>Payment methods</h3>'+(Object.keys(r.payments).length?table(['Method','Total'],Object.keys(r.payments).map(k=>[esc(k),money(r.payments[k])])):'<div class="empty">No data yet.</div>')+'</div>'+
  '<div class="card"><h3>Expenses by category</h3>'+(Object.keys(r.expensesByCategory).length?table(['Category','Total'],Object.keys(r.expensesByCategory).map(k=>[esc(k),money(r.expensesByCategory[k])])):'<div class="empty">No expenses in this period.</div>')+'</div>'+
- '<div class="card"><h3>Remaining stock on '+esc($('#t').value)+'</h3><div id="rs"><div class="empty">Loading…</div></div></div>'+
+ '<div class="card"><h3>Remaining stock on '+esc($('#t').value)+'</h3><div id="rs">'+skel('rows')+'</div></div>'+
  '<p style="color:var(--m);font-size:13px">Profit = sales (excluding tax) − cost of items sold (cost saved at the time of sale) − expenses. Cash / Credit / Cheque columns are the bill totals by payment type. Collected = money received on credit bills in that period (not added to sales or profit).</p>';loadRS()})}
 
 

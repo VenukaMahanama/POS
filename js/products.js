@@ -83,14 +83,14 @@ function pfCalc(){const pr=Number($('#pfp').value)||0,t=$('#pft').value,v=Number
  $('#pfc').innerHTML=$('#pfp').value===''?'<span style="color:var(--m)">enter the selling price</span>':(bad?'<span style="color:#b83232">discount is more than the price</span>':money(c));$('#pfh').value=bad?'':c}
 function pfSwitch(){const pr=Number($('#pfp').value)||0,t=$('#pft').value,e=$('#pfv'),v=Number(e.value);if(e.value!==''&&isFinite(v))e.value=t==='amount'?Math.round(pr*v)/100:(pr>0?Math.round(v/pr*1e6)/1e4:0);pfCalc()}
 function saveProd(e,id){e.preventDefault();run(e.submitter,async()=>{const d=fd(e.target);if(d.cost===''||d.cost===undefined||isNaN(Number(d.cost))||Number(d.cost)<0)throw new Error('Check the discount: the cost price cannot be negative.');if(id)d.id=id;await api(id?'updateProduct':'saveProduct',d);closeModal();await loadAll();toast('Product saved','ok');vProducts()})}
-function delProd(id){if(!confirm('Delete this product? Past sales are kept.'))return;run(null,async()=>{await api('deleteProduct',{id});await loadAll();toast('Product deleted','ok');vProducts()})}
+async function delProd(id){if(!await askOk('Delete this product? Past sales are kept.'))return;run(null,async()=>{await api('deleteProduct',{id});await loadAll();toast('Product deleted','ok');vProducts()})}
 
 /* ---- categories ---- */
 function vCats(){
  $('#app').innerHTML='<div class="row"><button class="btn" onclick="catForm()">+ Add category</button></div><div class="card" style="margin-top:10px">'+(S.categories.length?table(['Name','Description',''],S.categories.map(c=>[esc(c.name),esc(c.description),'<button class="btn alt" onclick="catForm(\''+esc(c.id)+'\')">Edit</button> <button class="btn red" onclick="delCat(\''+esc(c.id)+'\')">Remove</button>'])):'<div class="empty">No categories yet. Add one to group your products.</div>')+'</div>'}
 function catForm(id){const c=S.categories.find(x=>x.id===id)||{};modal('<h3>'+(id?'Edit':'Add')+' category</h3><form onsubmit="saveCat(event,\''+esc(id||'')+'\')"><label>Name*</label><input name="name" required value="'+esc(c.name)+'"><label>Description</label><input name="description" value="'+esc(c.description)+'">'+btns()+'</form>')}
 function saveCat(e,id){e.preventDefault();run(e.submitter,async()=>{const d=fd(e.target);if(id)d.id=id;await api('saveCategory',d);closeModal();await loadAll();toast('Category saved','ok');vCats()})}
-function delCat(id){if(!confirm('Remove this category? Products keep their label.'))return;const c=S.categories.find(x=>x.id===id);run(null,async()=>{await api('saveCategory',{id,name:c.name,description:c.description,active:false});await loadAll();toast('Category removed','ok');vCats()})}
+async function delCat(id){if(!await askOk('Remove this category? Products keep their label.'))return;const c=S.categories.find(x=>x.id===id);run(null,async()=>{await api('saveCategory',{id,name:c.name,description:c.description,active:false});await loadAll();toast('Category removed','ok');vCats()})}
 
 const INV_H=/No\.\s+Location\s+Description\s+QTY\s+UOM\s+Unit Price\s+Disc%\s+Amount/;
 const W1={ONE:1,TWO:2,THREE:3,FOUR:4,FIVE:5,SIX:6,SEVEN:7,EIGHT:8,NINE:9,TEN:10,ELEVEN:11,TWELVE:12,THIRTEEN:13,FOURTEEN:14,FIFTEEN:15,SIXTEEN:16,SEVENTEEN:17,EIGHTEEN:18,NINETEEN:19,TWENTY:20,THIRTY:30,FORTY:40,FIFTY:50,SIXTY:60,SEVENTY:70,EIGHTY:80,NINETY:90};
@@ -177,5 +177,5 @@ function drawStock(){const k=$('#stq').value.toLowerCase(),L=S.products.filter(p
 function stSet(id,v){if(v==='')delete S.counts[id];else S.counts[id]=Number(v)||0;const p=S.products.find(x=>x.id===id),e=$('#sd'+id);if(e&&p)e.innerHTML=stDiff(p)}
 function stSave(b){run(b,async()=>{const items=S.products.filter(p=>S.counts[p.id]!==undefined&&S.counts[p.id]!==Number(p.stock)).map(p=>({productId:p.id,newStock:S.counts[p.id]}));
  if(!items.length)throw new Error('Nothing changed yet. Type a counted quantity that differs from the system stock.');
- if(!confirm('Update stock for '+items.length+' product(s)?'))return;
+ if(!await askOk('Update stock for '+items.length+' product(s)?'))return;
  const r=await api('adjustStock',{type:$('#sty').value,date:$('#std').value,reason:$('#str').value,items});await loadAll();toast(r.count+' product(s) adjusted','ok');vStock()})}

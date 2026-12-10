@@ -17,10 +17,10 @@ function woCard(o){const ad=isAdmin();
  '<tr><td colspan="3" class="r"><b>Total (site prices)</b></td><td class="r"><b>'+money(o.total)+'</b></td></tr></tbody></table></div>'+
  '<div class="row" style="margin-top:12px"><button class="btn" style="flex:none" onclick="woOpen(\''+esc(o.id)+'\')">Open in POS</button>'+
  (ad?WO_ST.filter(s=>s!==o.status&&s!=='New').map(s=>'<button class="btn '+(s==='Cancelled'?'red':'alt')+'" style="flex:none" onclick="woSet(\''+esc(o.id)+'\',\''+s+'\')">'+(s==='Cancelled'?'Cancel order':'Mark '+s.toLowerCase())+'</button>').join(''):'')+'</div></div>'}
-async function woSet(id,st){if(st==='Cancelled'&&!confirm('Cancel this web order?'))return;try{await api('setWebOrderStatus',{id,status:st});toast('Order marked '+st.toLowerCase(),'ok');await vWeb()}catch(e){toast(e.message,'err')}}
+async function woSet(id,st){if(st==='Cancelled'&&!await askOk('Cancel this web order?'))return;try{await api('setWebOrderStatus',{id,status:st});toast('Order marked '+st.toLowerCase(),'ok');await vWeb()}catch(e){toast(e.message,'err')}}
 // Put the order in the POS cart (quantities limited to the stock we have) and pick the customer if the phone or name matches one.
-function woOpen(id){const o=(S.webo||[]).find(x=>x.id===id);if(!o)return;
- if((S.cart.length||S.cartRet.length)&&!confirm('The POS cart already has items. Replace them with this web order?'))return;
+async function woOpen(id){const o=(S.webo||[]).find(x=>x.id===id);if(!o)return;
+ if((S.cart.length||S.cartRet.length)&&!await askOk('The POS cart already has items. Replace them with this web order?'))return;
  cartReset();const short=[];
  (o.items||[]).forEach(i=>{const p=S.products.find(x=>x.id===i.productId);if(!p){short.push(i.productName+' (not in products)');return}
   const q=Math.min(Number(i.qty),Math.max(0,Number(p.stock)||0));if(q<i.qty)short.push(p.name+': ordered '+i.qty+', in stock '+q);if(q>0)S.cart.push({id:p.id,qty:q})});

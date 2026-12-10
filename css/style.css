@@ -250,3 +250,27 @@ body:has(.cartbar.show) .totop{bottom:92px}
 @media(max-width:899px){.totop{bottom:86px;right:14px}}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.fx-rv{opacity:1;transform:none}.kpi,.btn.go,.btn,.chip,.prod,.totop,.top{transition:none!important}.card::before,.kpi::before,.prod::before,.prod::after,.kpi::after{display:none}}
 @media (hover:none){.card::before,.kpi::before,.prod::before,.prod::after,.kpi::after{display:none}}
+
+/* ---- one look everywhere (js/ui.js): line icons for emojis, "Are you sure?" window, loading shapes, Settings sections ---- */
+.ui-ic{width:1.05em;height:1.05em;vertical-align:-.17em;flex:none;display:inline-block}
+.btn .ui-ic{width:17px;height:17px;vertical-align:-3px}
+h3 .ui-ic,h4 .ui-ic{color:var(--p)}html[data-theme=dark] h3 .ui-ic,html[data-theme=dark] h4 .ui-ic{color:var(--pa)}
+.askov{position:fixed;inset:0;z-index:200;background:#0f172a66;display:flex;align-items:center;justify-content:center;padding:16px;animation:askin .16s ease}
+.askov.out{opacity:0;transition:opacity .15s}
+.askbox{background:var(--card);color:var(--t);border:1px solid var(--b);border-radius:18px;padding:24px;width:100%;max-width:420px;box-shadow:0 24px 60px #0f172a40;animation:askpop .22s cubic-bezier(.34,1.56,.64,1)}
+.askic{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--pl);color:var(--p);margin-bottom:12px}
+.askic.bad{background:var(--bdb);color:var(--bd)}.askic .ui-ic{width:22px;height:22px}
+.askmsg{margin:0 0 20px;white-space:pre-line;font-size:15px;line-height:1.5}
+.askbtns{display:flex;gap:10px;justify-content:flex-end}.askbtns .btn{min-width:110px}
+@keyframes askin{from{opacity:0}}@keyframes askpop{from{transform:scale(.94);opacity:0}}
+.sk{display:block;height:12px;border-radius:6px;background:linear-gradient(90deg,var(--soft) 25%,var(--hov) 37%,var(--soft) 63%);background-size:400% 100%;animation:skm 1.3s ease infinite}
+.sk-big{height:22px;margin-top:10px}.sk-line{display:inline-block}
+.sk-rows{display:flex;flex-direction:column;gap:14px;padding:6px 0}.sk-row{display:flex;gap:16px;align-items:center}.sk-row .sk:first-child{flex:none}
+.sk-cards{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}.sk-card{border:1px solid var(--b);border-radius:16px;padding:18px}
+@keyframes skm{0%{background-position:100% 50%}100%{background-position:0 50%}}
+.stabs{padding-top:0;margin-bottom:14px}.stabs .chip{display:inline-flex;align-items:center;gap:7px}
+.sgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:0 20px}
+.sgrp+.sgrp{margin-top:6px}.sgrp h3{margin-bottom:4px}
+.sbool{display:flex!important;align-items:center;gap:10px;font-size:14px!important;color:var(--t)!important;font-weight:600;margin:12px 0 0!important;grid-column:1/-1}
+.sbool input{width:18px;height:18px;min-height:0}
+@media (prefers-reduced-motion:reduce){.sk{animation:none}.askov,.askbox{animation:none}}

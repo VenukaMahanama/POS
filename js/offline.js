@@ -189,8 +189,8 @@ function offList() {
       '<button class="btn alt" onclick="showReceipt(offQueue().find(x=>x.ref===\'' + esc(i.ref) + '\').sale)">Receipt</button>' + (i.status === 'failed' && isAdmin() ? ' <button class="btn red" onclick="offDrop(\'' + esc(i.ref) + '\')">Remove</button>' : '')])) : '<div class="empty">Nothing waiting.</div>') +
     '<div class="row" style="margin-top:12px">' + (q.length && !S.offline ? '<button class="btn" onclick="closeModal();offSync(true)">Send now</button>' : '') + '<button class="btn alt" onclick="closeModal()">Close</button></div>')
 }
-function offDrop(ref) {
-  if (!confirm('Remove this offline sale from this device? It will NOT be recorded in the system. Only do this if you have entered it by hand.')) return;
+async function offDrop(ref) {
+  if (!await askOk('Remove this offline sale from this device? It will NOT be recorded in the system. Only do this if you have entered it by hand.')) return;
   offSaveQ(offQueue().filter(i => i.ref !== ref)); closeModal(); offBar(); offList()
 }
 

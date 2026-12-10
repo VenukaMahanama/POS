@@ -5,7 +5,7 @@ const CACHE = 'pos-app-v1';
 // Saved on the first visit, so the POS can open without internet straight away. (Add new files here.)
 const SHELL = ['./', 'index.html', 'manifest.json', 'css/style.css', 'css/pos-theme.css', 'js/config.js', 'js/core.js', 'js/receipt.js',
   'js/dashboard.js', 'js/payments.js', 'js/pos.js', 'js/products.js', 'js/suppliers.js', 'js/sales.js', 'js/customers.js', 'js/reports.js',
-  'js/settings.js', 'js/weborders.js', 'js/fx.js', 'js/offline.js', 'js/main.js', 'icons/icon-192.png', 'icons/icon-512.png'];
+  'js/settings.js', 'js/weborders.js', 'js/ui.js', 'js/fx.js', 'js/offline.js', 'js/main.js', 'icons/icon-192.png', 'icons/icon-512.png'];
 self.addEventListener('install', e => {
   self.skipWaiting();
   e.waitUntil(caches.open(CACHE).then(c => Promise.all(SHELL.map(u => fetch(u, { cache: 'no-cache' }).then(r => r.ok && c.put(u, r)).catch(() => {})))));
