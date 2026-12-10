@@ -274,3 +274,57 @@ h3 .ui-ic,h4 .ui-ic{color:var(--p)}html[data-theme=dark] h3 .ui-ic,html[data-the
 .sbool{display:flex!important;align-items:center;gap:10px;font-size:14px!important;color:var(--t)!important;font-weight:600;margin:12px 0 0!important;grid-column:1/-1}
 .sbool input{width:18px;height:18px;min-height:0}
 @media (prefers-reduced-motion:reduce){.sk{animation:none}.askov,.askbox{animation:none}}
+
+/* ---- faster billing: shortcut hints + keyboard-picked product ---- */
+.kbhint{display:flex;flex-wrap:wrap;gap:4px 14px;margin:8px 2px 0;font-size:12px;color:var(--m)}
+.kbhint kbd,kbd{font:600 11px/1 ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--soft);border:1px solid var(--b2);border-bottom-width:2px;border-radius:5px;padding:2px 5px;color:var(--t2)}
+.prod.kbsel{outline:2px solid var(--g);outline-offset:2px;box-shadow:0 0 0 6px color-mix(in srgb,var(--g) 18%,transparent)}
+@media(max-width:899px){.kbhint{display:none}}
+
+/* ---- cleaner lists ---- */
+tbody tr{transition:background-color .12s}
+tbody tr:hover>td{background:var(--hov)}
+td{font-variant-numeric:tabular-nums}
+.btn.ibtn{min-height:34px;width:36px;padding:0;display:inline-flex;align-items:center;justify-content:center}
+.btn.ibtn .ui-ic{width:17px;height:17px;margin:0}
+.empty{display:flex;flex-direction:column;align-items:center;gap:8px}
+.emptyic{width:46px;height:46px;border-radius:14px;background:var(--soft);display:grid;place-items:center;color:var(--m)}
+.emptyic .ui-ic{width:22px;height:22px;margin:0}
+.tw.stick{overflow:visible;overflow-x:clip}
+.tw.stick thead th{position:sticky;top:var(--toph,64px);z-index:5;background:var(--card);box-shadow:inset 0 -1px 0 var(--b)}
+
+/* ---- phone bottom bar ---- */
+.bnav,.bsheet{display:none}
+@media(max-width:899px){
+ .side{display:none}
+ .bnav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:35;background:color-mix(in srgb,var(--card) 88%,transparent);-webkit-backdrop-filter:saturate(1.6) blur(14px);backdrop-filter:saturate(1.6) blur(14px);border-top:1px solid var(--b);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+ .bnav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;color:var(--m);font:600 11px/1.2 inherit;padding:6px 0;border-radius:12px;cursor:pointer;min-height:52px}
+ .bnav .bi{position:relative;display:grid;place-items:center;width:46px;height:28px;border-radius:99px;transition:background-color .2s}
+ .bnav .bi svg{width:21px;height:21px}
+ .bnav button.on{color:var(--p)}.bnav button.on .bi{background:var(--pl)}
+ html[data-theme=dark] .bnav button.on{color:#fff}
+ .bnav .nb,.bsheet .nb{position:absolute;top:-3px;right:2px;min-width:17px;height:17px;padding:0 4px;border-radius:99px;background:#d92d20;color:#fff;font-size:10.5px;line-height:17px;text-align:center}
+ .bnav .nb.dot{min-width:9px;width:9px;height:9px;padding:0;top:0;right:8px}
+ main{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+ .cartbar{bottom:calc(64px + env(safe-area-inset-bottom));left:10px;right:10px;border-radius:14px;box-shadow:0 8px 24px #0f172a33}
+ .totop{bottom:calc(140px + env(safe-area-inset-bottom))}
+ .bsheet{display:flex;position:fixed;inset:0;z-index:34;background:#0f172a59;align-items:flex-end;animation:bsIn .18s ease-out}
+ .bsbox{width:100%;background:var(--card);border-radius:20px 20px 0 0;padding:8px 12px calc(76px + env(safe-area-inset-bottom));animation:bsUp .24s cubic-bezier(.2,.8,.2,1)}
+ .bsgrab{width:38px;height:4px;border-radius:99px;background:var(--b2);margin:2px auto 10px}
+ .bsgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+ .bsgrid button{display:flex;flex-direction:column;align-items:center;gap:6px;background:none;border:0;color:var(--t);font:600 12px/1.2 inherit;padding:10px 2px;border-radius:14px;cursor:pointer;text-align:center}
+ .bsgrid button:active{background:var(--soft)}
+ .bsgrid .bi{position:relative;width:46px;height:46px;border-radius:14px;background:var(--soft);display:grid;place-items:center;color:var(--p)}
+ html[data-theme=dark] .bsgrid .bi{color:#fff}
+ .bsgrid .bi svg{width:22px;height:22px}
+ .bsheet.out{opacity:0;transition:opacity .18s}
+}
+@keyframes bsIn{from{opacity:0}}@keyframes bsUp{from{transform:translateY(100%)}}
+@media(prefers-reduced-motion:reduce){.bsheet,.bsbox{animation:none}}
+@media(max-width:899px){.top{flex-wrap:nowrap}.top h2{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tu{flex-wrap:nowrap;gap:6px}.tu .tl,.tu .role{display:none}.tu .btn{padding:0 10px;min-height:38px}}
+.bnav button.on{background:none;box-shadow:none;font-weight:700}
+.lowbar{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:10px}
+.lowact{display:flex;align-items:end;gap:8px}.lowact select{width:auto}
+.bnav button,.bsgrid button{-webkit-tap-highlight-color:transparent}
+.bnav button:focus:not(:focus-visible){outline:none}
+.bnav button:hover,.bnav button:active{background:none}

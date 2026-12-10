@@ -74,3 +74,56 @@ function skel(kind, n) {
   if (kind === 'rows') return '<div class="sk-rows" aria-label="Loading">' + Array.from({ length: n }, (_, i) => '<div class="sk-row"><span class="sk" style="width:' + (34 + (i * 13) % 30) + '%"></span><span class="sk" style="width:14%"></span><span class="sk" style="width:12%"></span></div>').join('') + '</div>';
   return '<div class="sk-cards" aria-label="Loading">' + Array.from({ length: n }, () => '<div class="sk-card"><span class="sk" style="width:45%"></span><span class="sk sk-big" style="width:70%"></span></div>').join('') + '</div>';
 }
+
+/* ---- cleaner lists ----
+   • row buttons "Edit" / "Delete" / "Remove" become small icon buttons (same click, tooltip says what)
+   • empty lists get an icon
+   • on a computer, a table's header row stays at the top while you scroll a long list */
+const ROWBTN = { Edit: 'pencil', Delete: 'trash', Remove: 'trash' };
+function tidyLists(root) {
+  if (!root || !root.querySelectorAll) return;
+  root.querySelectorAll('td button.btn:not(.ibtn)').forEach(b => {
+    const t = b.textContent.trim(), ic = ROWBTN[t]; if (!ic) return;
+    b.classList.add('ibtn'); if (ic === 'trash') b.classList.add('red');
+    b.title = t; b.setAttribute('aria-label', t); b.innerHTML = ico(ic);
+  });
+  root.querySelectorAll('.empty:not([data-ic])').forEach(e => { if (e.closest('#login')) return; e.dataset.ic = 1; e.insertAdjacentHTML('afterbegin', '<span class="emptyic">' + ico('inbox') + '</span>'); });
+}
+function stickHeads() {
+  const wide = matchMedia('(min-width:900px)').matches;
+  document.querySelectorAll('#app .tw').forEach(w => { const t = w.querySelector('table'); if (!t) return; w.classList.toggle('stick', wide && !w.closest('.cartpane,.modal') && t.offsetWidth <= w.clientWidth + 40); });
+}
+let tidyQ = 0;
+new MutationObserver(ms => { ms.forEach(m => m.addedNodes.forEach(n => n.nodeType === 1 && tidyLists(n))); if (!tidyQ) tidyQ = requestAnimationFrame(() => { tidyQ = 0; stickHeads(); }); })
+  .observe(document.documentElement, { childList: true, subtree: true });
+addEventListener('resize', () => stickHeads());
+function topH() { const t = document.querySelector('.top'); if (t) document.documentElement.style.setProperty('--toph', Math.round(t.getBoundingClientRect().bottom) + 'px'); }
+addEventListener('scroll', () => requestAnimationFrame(topH), { passive: true });
+document.addEventListener('DOMContentLoaded', () => { tidyLists(document.body); topH(); });
+
+/* ---- phone bottom bar: Home · POS · Products · Cheques · More ---- */
+const BNAV = [['dashboard', 'Home'], ['pos', 'POS'], ['products', 'Products'], ['payments', 'Cheques']];
+function bnavRender() {
+  let b = document.getElementById('bnav');
+  if (!b) { b = document.createElement('nav'); b.id = 'bnav'; b.className = 'bnav'; b.setAttribute('aria-label', 'Quick menu'); document.body.appendChild(b); }
+  const ok = v => isAdmin() || CASH_NAV.indexOf(v) > -1;
+  b.innerHTML = BNAV.filter(n => ok(n[0])).map(n => '<button data-v="' + n[0] + '" onclick="bsheetClose();go(\'' + n[0] + '\')"><span class="bi">' + navIc(n[0]) + '<span class="nb" data-nb="' + n[0] + '" style="display:none"></span></span><span>' + n[1] + '</span></button>').join('') +
+    '<button data-v="more" onclick="bsheetTog()"><span class="bi">' + ico('folder') + '<span class="nb dot" id="bmore" style="display:none"></span></span><span>More</span></button>';
+  bnavSync(); bnavBadges();
+}
+function bnavSync() { const b = document.getElementById('bnav'); if (!b) return; const pv = (typeof PARENT !== 'undefined' && PARENT[S.view]) || S.view, inBar = BNAV.some(n => n[0] === pv);
+  b.querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.v === pv || (x.dataset.v === 'more' && !inBar))); }
+function bnavBadges() { const m = document.getElementById('bmore'); if (!m) return;
+  const any = [...document.querySelectorAll('.side nav .nb')].some(e => e.style.display !== 'none' && !BNAV.some(n => 'nb-' + n[0] === e.id));
+  m.style.display = any ? '' : 'none'; }
+function bsheetClose() { const s = document.getElementById('bsheet'); if (s) { s.classList.add('out'); setTimeout(() => s.remove(), 180); } }
+function bsheetTog() {
+  if (document.getElementById('bsheet')) return bsheetClose();
+  const s = document.createElement('div'); s.id = 'bsheet'; s.className = 'bsheet';
+  const L = NAV.filter(n => (isAdmin() || CASH_NAV.indexOf(n[0]) > -1) && !BNAV.some(b => b[0] === n[0]));
+  s.innerHTML = '<div class="bsbox"><div class="bsgrab"></div><div class="bsgrid">' + L.map(n => { const e = document.getElementById('nb-' + n[0]), c = e && e.style.display !== 'none' ? e.textContent : '';
+    return '<button onclick="bsheetClose();go(\'' + n[0] + '\')"><span class="bi">' + (navIc(n[0]) || '') + (c ? '<span class="nb">' + esc(c) + '</span>' : '') + '</span><span>' + esc(n[1]) + '</span></button>'; }).join('') + '</div></div>';
+  s.addEventListener('click', e => { if (e.target === s) bsheetClose(); });
+  document.body.appendChild(s);
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape') bsheetClose(); });

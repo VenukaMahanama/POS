@@ -20,18 +20,27 @@ async function vDash(){
 /* ---- low stock ---- */
 const isLowP=p=>!bool(p.noReorder)&&Number(p.stock)<Number(p.lowStockLimit);
 function lowList(){return S.products.filter(isLowP)}
-function setBadge(v,n){const e=$('#nb-'+v);if(e){e.textContent=n;e.style.display=n>0?'':'none'}}
-function lowBadge(){setBadge('lowstock',lowList().length)}
+function setBadge(v,n){[$('#nb-'+v),...document.querySelectorAll('[data-nb="'+v+'"]')].forEach(e=>{if(e){e.textContent=n;e.style.display=n>0?'':'none'}});if(typeof bnavBadges==='function')bnavBadges()}
+/* "Need to order" = below its limit AND it sold in the last 30 days. Items that are low but haven't sold lately are listed separately, so the count stays useful. */
+const sold30=p=>((S.low30&&S.low30.d&&S.low30.d[p.id])||{}).qty||0;
+function lowSplit(){const L=lowList();if(!S.low30)return{need:L.filter(p=>Number(p.stock)<=0),slow:[]};return{need:L.filter(p=>sold30(p)>0),slow:L.filter(p=>!(sold30(p)>0))}}
+function lowBadge(){if(!S.low30&&!S.lowLoading&&S.token){S.lowLoading=true;lowSales().then(()=>{S.lowLoading=false;lowBadge()}).catch(()=>{S.lowLoading=false})}setBadge('lowstock',lowSplit().need.length)}
 /* Order suggestion: enough to last "cover" days at the speed it sold in the last 30 days, and never less than the low-stock limit. */
 const LOW_DAYS=30;
 async function lowSales(){const c=S.low30;if(c&&Date.now()-c.t<300000)return c.d;const d=await api('getProductSales',{from:ymd(new Date(Date.now()-(LOW_DAYS-1)*864e5))}).catch(()=>({}));S.low30={t:Date.now(),d};return d}
 function lowSugg(p){const q=((S.low30&&S.low30.d[p.id])||{}).qty||0,day=q/LOW_DAYS,cov=Number(S.lowCover)||14,target=Math.max(Number(p.lowStockLimit)||0,Math.ceil(day*cov));return {q,day,sug:Math.max(0,Math.ceil(target-(Number(p.stock)||0)))}}
-async function vLow(){S.lowCover=S.lowCover||14;await lowSales();drawLow()}
-function drawLow(){const ad=isAdmin(),L=lowList().map(p=>Object.assign({p},lowSugg(p))).sort((a,b)=>b.day-a.day||String(a.p.name).localeCompare(String(b.p.name))),hid=S.products.filter(p=>bool(p.noReorder)&&Number(p.stock)<Number(p.lowStockLimit)).length;
- $('#app').innerHTML='<div class="row"><div class="card" style="flex:3;margin:0"><b>'+L.length+'</b> product(s) below their low-stock limit'+(hid?' <span style="color:var(--m);font-size:13px">· '+hid+' item(s) marked “no reorder” are not shown</span>':'')+'</div>'+(ad&&L.length?'<div style="flex:none"><label style="margin:0">Order enough for</label><select id="lcov" onchange="S.lowCover=Number(this.value);drawLow()">'+[7,14,21,30,45,60].map(d=>'<option value="'+d+'"'+(Number(S.lowCover)===d?' selected':'')+'>'+d+' days</option>').join('')+'</select></div><button class="btn" style="flex:none;align-self:end" onclick="orderFromLow()">Order all low stock</button>':'')+'</div>'+
- '<div style="color:var(--m);font-size:12.5px;margin:8px 2px 0">Suggested order = enough to last '+S.lowCover+' days at the speed each item sold in the last '+LOW_DAYS+' days (at least up to its low-stock limit). To hide an item for good, tick “No reorder” in its product.</div><div class="card" style="margin-top:10px">'+
- (L.length?table(ad?['Product','Category','Stock','Limit','Sold ('+LOW_DAYS+' days)','Per day','Suggested order','Cost','Price','']:['Product','Category','Stock','Limit','Sold ('+LOW_DAYS+' days)','Per day','Suggested order'],L.map(x=>{const p=x.p,b='<span class="badge '+(p.stock<=0?'bad':'warn')+'">'+p.stock+'</span>',r=[esc(p.name),esc(p.categoryName),b,p.lowStockLimit,x.q||'-',x.day?(Math.round(x.day*10)/10):'-','<b>'+x.sug+'</b>'];return ad?r.concat([money(p.cost),money(p.price),'<button class="btn alt" onclick="orderFromLow(\''+esc(p.id)+'\')">Add to order</button>']):r})):'<div class="empty">All products are well stocked.</div>')+'</div>'}
-function orderFromLow(id){(id?S.products.filter(p=>p.id===id):lowList()).forEach(p=>ordAdd(p.id,Math.max(1,lowSugg(p).sug)));go('ordernew')}
+async function vLow(){S.lowCover=S.lowCover||14;await lowSales();lowBadge();drawLow()}
+function drawLow(){const ad=isAdmin(),sp=lowSplit(),tab=S.lowTab==='slow'?'slow':'need',
+ L=sp[tab].map(p=>Object.assign({p},lowSugg(p))).map(x=>Object.assign(x,{left:x.day?Math.max(0,Number(x.p.stock)||0)/x.day:Infinity})).sort((a,b)=>tab==='need'?(a.left-b.left||b.day-a.day):String(a.p.name).localeCompare(String(b.p.name))),
+ hid=S.products.filter(p=>bool(p.noReorder)&&Number(p.stock)<Number(p.lowStockLimit)).length,
+ seg=(k,l,n,ic)=>'<button class="chip'+(tab===k?' on':'')+'" onclick="S.lowTab=\''+k+'\';drawLow()">'+ico(ic)+' '+l+' <b>'+n+'</b></button>',
+ days=x=>x.left===Infinity?'-':x.left<1?'<span class="badge bad">Today</span>':'<span class="badge '+(x.left<7?'warn':'ok')+'">'+Math.round(x.left)+' day'+(Math.round(x.left)===1?'':'s')+'</span>';
+ $('#app').innerHTML='<div class="lowbar"><div class="stabs" style="margin:0">'+seg('need','Need to order',sp.need.length,'cart')+seg('slow','Low but not selling',sp.slow.length,'clock')+'</div>'+(ad&&tab==='need'&&L.length?'<div class="lowact"><label style="margin:0">Order enough for</label><select id="lcov" onchange="S.lowCover=Number(this.value);drawLow()">'+[7,14,21,30,45,60].map(d=>'<option value="'+d+'"'+(Number(S.lowCover)===d?' selected':'')+'>'+d+' days</option>').join('')+'</select></div><button class="btn" onclick="orderFromLow()">Order all</button></div>':'')+'</div>'+
+ '<div style="color:var(--m);font-size:12.5px;margin:10px 2px 0">'+(tab==='need'?'Below their low-stock limit <b>and</b> sold in the last '+LOW_DAYS+' days, soonest to run out first. The Low Stock number in the menu counts only these. Suggested order = enough for '+S.lowCover+' days.':'Below their limit, but nobody bought them in the last '+LOW_DAYS+' days, so there is no rush. To hide an item for good, tick “No reorder” in its product.')+(hid?' · '+hid+' “no reorder” item(s) hidden.':'')+'</div><div class="card" style="margin-top:10px">'+
+ (L.length?table(tab==='need'?(ad?['Product','Stock','Limit','Sold ('+LOW_DAYS+'d)','Runs out in','Suggested order','Cost','']:['Product','Stock','Limit','Sold ('+LOW_DAYS+'d)','Runs out in','Suggested order']):['Product','Category','Stock','Limit','Price'],L.map(x=>{const p=x.p,b='<span class="badge '+(p.stock<=0?'bad':'warn')+'">'+(p.stock<=0?'Out':p.stock)+'</span>';
+  if(tab==='slow')return[esc(p.name),esc(p.categoryName),b,p.lowStockLimit,money(p.price)];
+  const r=['<b>'+esc(p.name)+'</b><div style="font-size:12px;color:var(--m)">'+esc(p.categoryName||'')+'</div>',b,p.lowStockLimit,x.q||'-',days(x),'<b>'+x.sug+'</b>'];return ad?r.concat([money(p.cost),'<button class="btn alt" onclick="orderFromLow(\''+esc(p.id)+'\')">Add to order</button>']):r})):'<div class="empty">'+(tab==='need'?'Nothing urgent. Everything that sells is above its limit.':'No slow items below their limit.')+'</div>')+'</div>'}
+function orderFromLow(id){(id?S.products.filter(p=>p.id===id):lowSplit().need).forEach(p=>ordAdd(p.id,Math.max(1,lowSugg(p).sug)));go('ordernew')}
 
 /* ---- orders (restock / purchase orders) ---- */
 const newOrd=()=>({supplier:'',notes:'',items:[]});

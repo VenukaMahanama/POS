@@ -1,17 +1,16 @@
 /* POS · pos.js — POS screen: products, cart, checkout, cheques, returns, credit-payment and rejected-cheque modes */
 /* ---- POS ---- */
 function vPosSale(){
- $('#app').innerHTML='<div class="pos" id="pos" style="--cw:'+cartW()+'px"><div><div class="row">'+posModeSel()+'<input id="ps" placeholder="Search name or SKU (Enter adds exact SKU)" autocomplete="off" aria-label="Search products"><select id="pc" aria-label="Category" style="display:none"><option value="">All categories</option>'+catOpts()+'</select></div><div class="chips" id="chips"></div><div class="chips" id="favs" style="margin-top:6px"></div><div class="pgrid" id="pg" style="margin-top:10px"></div></div><div class="rsz" id="rsz" title="Drag to make the cart wider or narrower. Double-click to reset." onpointerdown="rszStart(event)"></div><div class="cartpane card" id="cp"></div></div><div class="cartbar" id="cb" onclick="cartOpen()"></div>';cartApply();
+ $('#app').innerHTML='<div class="pos" id="pos" style="--cw:'+cartW()+'px"><div><div class="row">'+posModeSel()+'<input id="ps" placeholder="Search name or SKU  ( / )" autocomplete="off" aria-label="Search products" onkeydown="psKey(event)"><select id="pc" aria-label="Category" style="display:none"><option value="">All categories</option>'+catOpts()+'</select></div><div class="kbhint desk" id="kbh">'+kbHint()+'</div><div class="chips" id="chips"></div><div class="chips" id="favs" style="margin-top:6px"></div><div class="pgrid" id="pg" style="margin-top:10px"></div></div><div class="rsz" id="rsz" title="Drag to make the cart wider or narrower. Double-click to reset." onpointerdown="rszStart(event)"></div><div class="cartpane card" id="cp"></div></div><div class="cartbar" id="cb" onclick="cartOpen()"></div>';cartApply();
  $('#ps').oninput=drawGrid;$('#pc').onchange=drawGrid;
- $('#ps').onkeydown=e=>{if(e.key==='Enter'){const q=e.target.value.trim().toLowerCase();const p=S.products.find(p=>[p.sku].some(x=>x&&String(x).toLowerCase()===q));if(p){addCart(p.id);e.target.value='';drawGrid()}}};
- $('#pmode').value='sale';drawChips();drawGrid();drawCart();drawFavs();shiftCheck()}
+  $('#pmode').value='sale';drawChips();drawGrid();drawCart();drawFavs();shiftCheck()}
 const hue=t=>{let h=0;String(t||'').split('').forEach(c=>{h=(h*31+c.charCodeAt(0))%360});return h};
 function pickCat(id){$('#pc').value=id;drawChips();drawGrid()}
 function drawChips(){const el=$('#chips');if(!el)return;const c=$('#pc').value;el.innerHTML='<button class="chip all'+(c?'':' on')+'" onclick="pickCat(\'\')">All</button>'+S.categories.map(k=>'<button class="chip'+(c===k.id?' on':'')+'" style="--h:'+hue(k.name)+'" onclick="pickCat(\''+esc(k.id)+'\')">'+esc(k.name)+'</button>').join('')}
 function drawGrid(){
  const q=($('#ps').value||'').toLowerCase(),c=$('#pc').value;
- const L=S.products.filter(p=>(!c||p.categoryId===c)&&(!q||[p.name,p.sku].some(x=>String(x||'').toLowerCase().indexOf(q)>-1))).sort((a,b)=>soldQty(b.id)-soldQty(a.id)||String(a.name).localeCompare(String(b.name)));
- $('#pg').innerHTML=L.length?L.map(p=>{const sp=S.cprices[p.id]!==undefined&&Number(S.cprices[p.id])!==Number(p.price);return '<button class="prod'+(p.stock<=0?' out':'')+'" style="--h:'+hue(p.categoryName||p.categoryId)+'" onclick="addCart(\''+esc(p.id)+'\')">'+(p.imageUrl?'<img src="'+esc(p.imageUrl)+'" alt="" loading="lazy">':'')+'<div class="pn">'+esc(p.name)+'</div>'+(p.sku?'<div class="psku">'+esc(p.sku)+'</div>':'')+'<div class="ppr"><small>'+(sp?'Special price':'Selling price')+'</small><b>'+money(effPrice(p))+'</b>'+(sp?'<s>'+money(p.price)+'</s>':'')+'</div><span class="badge '+(p.stock<=0?'bad':isLowP(p)?'warn':'ok')+'">'+(p.stock<=0?'Out of stock':p.stock+' in stock')+'</span></button>'}).join(''):'<div class="empty">No products found.</div>'}
+ const L=S.products.filter(p=>(!c||p.categoryId===c)&&(!q||[p.name,p.sku].some(x=>String(x||'').toLowerCase().indexOf(q)>-1))).sort((a,b)=>soldQty(b.id)-soldQty(a.id)||String(a.name).localeCompare(String(b.name)));S.pgList=L;if(S.pgQ!==q){S.pgQ=q;S.pgSel=0}if(S.pgSel>=L.length)S.pgSel=Math.max(0,L.length-1);
+ $('#pg').innerHTML=L.length?L.map(p=>{const sp=S.cprices[p.id]!==undefined&&Number(S.cprices[p.id])!==Number(p.price);const k=L.indexOf(p);return '<button class="prod'+(p.stock<=0?' out':'')+(q&&k===S.pgSel?' kbsel':'')+'" style="--h:'+hue(p.categoryName||p.categoryId)+'" onclick="addCart(\''+esc(p.id)+'\')">'+(p.imageUrl?'<img src="'+esc(p.imageUrl)+'" alt="" loading="lazy">':'')+'<div class="pn">'+esc(p.name)+'</div>'+(p.sku?'<div class="psku">'+esc(p.sku)+'</div>':'')+'<div class="ppr"><small>'+(sp?'Special price':'Selling price')+'</small><b>'+money(effPrice(p))+'</b>'+(sp?'<s>'+money(p.price)+'</s>':'')+'</div><span class="badge '+(p.stock<=0?'bad':isLowP(p)?'warn':'ok')+'">'+(p.stock<=0?'Out of stock':p.stock+' in stock')+'</span></button>'}).join(''):'<div class="empty">No products found.</div>'}
 function qtyIn(id,el){const i=S.cart.find(x=>x.id===id),p=S.products.find(x=>x.id===id);if(!i||!p)return;let v=Number(el.value);if(!(v>0))return;
  if(v>Number(p.stock)){v=Number(p.stock);el.value=v;toast('Only '+p.stock+' of '+p.name+' in stock','err')}
  i.qty=v;const t=$('#lt'+id);if(t)t.textContent=money(v*effPrice(p));updTotals()}
@@ -225,3 +224,22 @@ async function shiftCheck(){if(isAdmin())return;const t=ymd(new Date());if(S.shi
  setTimeout(()=>{const i=$('#sof');if(i)i.focus()},50)}
 function shiftOpen(b){run(b,async()=>{const v=$('#sof').value;if(v==='')throw new Error('Enter the opening cash (0 if the drawer is empty).');
  await api('openShift',{openingFloat:Number(v)});S.shiftDate=ymd(new Date());closeModal();toast('Shift started with '+money(Number(v))+' in the drawer.','ok')})}
+
+/* ---- faster billing: keyboard ----
+   /  or F2  search products     ↑ ↓  pick a product     Enter  add it (exact SKU wins)
+   F4  customer     F8  hold bill     F9 or Ctrl+Enter  complete sale     Esc  clear search */
+const KB=[['/','Search'],['↑↓','Pick'],['Enter','Add'],['F4','Customer'],['F8','Hold'],['F9','Complete sale']];
+function kbHint(){return KB.map(k=>'<span><kbd>'+k[0]+'</kbd> '+k[1]+'</span>').join('')}
+function psKey(e){const el=e.target,q=el.value.trim().toLowerCase(),L=S.pgList||[];
+ if(e.key==='ArrowDown'||e.key==='ArrowUp'){if(!q||!L.length)return;e.preventDefault();S.pgSel=Math.min(L.length-1,Math.max(0,(S.pgSel||0)+(e.key==='ArrowDown'?1:-1)));drawGrid();const c=document.querySelector('#pg .prod.kbsel');if(c)c.scrollIntoView({block:'nearest'});return}
+ if(e.key==='Escape'){if(el.value){e.preventDefault();el.value='';drawGrid()}return}
+ if(e.key!=='Enter')return;e.preventDefault();if(!q)return;
+ const p=S.products.find(p=>p.sku&&String(p.sku).toLowerCase()===q)||L[S.pgSel||0];
+ if(p){addCart(p.id);el.value='';drawGrid()}}
+function posBusy(){return document.querySelector('.modal,.askov')}
+document.addEventListener('keydown',e=>{
+ if(S.view!=='pos'||!$('#ps')||posBusy())return;const a=document.activeElement,typing=a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName);
+ if((e.key==='/'&&!typing)||e.key==='F2'){e.preventDefault();const s=$('#ps');s.focus();s.select();return}
+ if(e.key==='F4'){e.preventDefault();cartOpen();const c=$('#cin');if(c){c.focus();c.select()}return}
+ if(e.key==='F8'){e.preventDefault();if(S.cart.length||S.cartRet.length)holdBill();return}
+ if(e.key==='F9'||(e.key==='Enter'&&(e.ctrlKey||e.metaKey))){e.preventDefault();const b=document.querySelector('#cp .btn.go');if(b&&!b.disabled)b.click()}});
