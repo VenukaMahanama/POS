@@ -41,7 +41,7 @@ function invBody(x,i){const row=(a,b,st)=>'<tr><td'+(st?' style="'+st+'"':'')+'>
  '<table style="max-width:340px;margin:12px 0 0 auto">'+row('Subtotal',money(x.subtotal))+row('Trade discount','−'+money(x.discount))+(x.vatAmount?row('VAT',money(x.vatAmount)):'')+row('<b>Total'+(x.vatAmount?' (incl. VAT)':'')+'</b>','<b>'+money(x.total)+'</b>')+(x.returnCredit?row('Return credit','−'+money(x.returnCredit)):'')+row('Paid to company',money(x.paidAmount))+row('<b>Balance</b>','<b>'+money(x.balance)+'</b>')+'</table>'+
  (x.status==='Received'&&x.receivedDate?'<div style="font-size:12.5px;color:var(--m);margin-top:6px">Stock received on '+esc(x.receivedDate)+'</div>':'')+
  '<h4 style="margin:12px 0 4px">Payments to the company</h4><div id="ivp'+i+'">'+skel('rows',2)+'</div>'+
- '<div class="row" style="margin-top:12px">'+(x.payStatus==='Paid'?'':'<button class="btn" style="flex:none" onclick="invPay('+i+')">Pay</button>')+(x.status==='Received'?'':'<button class="btn" style="flex:none" onclick="invReceive('+i+')">Receive stock</button>')+'<button class="btn alt" style="flex:none" onclick="invLink('+i+')">'+(x.orderNo?'Change order':'Link to order')+'</button><button class="btn alt" style="flex:none" onclick="invDates('+i+')">📅 Edit dates</button>'+(x.paidAmount>0||x.returnCredit>0?'':'<button class="btn red" style="flex:none" onclick="invDel('+i+')">Delete invoice</button>')+'</div></div>'}
+ '<div class="row" style="margin-top:12px">'+(x.payStatus==='Paid'?'':'<button class="btn" style="flex:none" onclick="invPay('+i+')">Pay</button>')+(x.status==='Received'?'':'<button class="btn" style="flex:none" onclick="invReceive('+i+')">Receive stock</button><button class="btn alt" style="flex:none" onclick="invPrices('+i+')">'+ico('pencil')+' Edit prices</button>')+'<button class="btn alt" style="flex:none" onclick="invLink('+i+')">'+(x.orderNo?'Change order':'Link to order')+'</button><button class="btn alt" style="flex:none" onclick="invDates('+i+')">📅 Edit dates</button>'+(x.paidAmount>0||x.returnCredit>0?'':'<button class="btn red" style="flex:none" onclick="invDel('+i+')">Delete invoice</button>')+'</div></div>'}
 function invTog(i){const x=S.invs[i];S.invOpen[x.id]=!S.invOpen[x.id];$('#ic'+i).outerHTML=invCard(x,i);if(S.invOpen[x.id])invPays(i)}
 function invPays(i){const x=S.invs[i];api('getSupplierPayments',{invoiceId:x.id}).then(P=>{const e=$('#ivp'+i);if(e)e.innerHTML=P.length?table(['Date','Paid by','Amount','Note',''],P.map(q=>[esc(q.date),esc(q.method),money(q.amount),esc(q.note),'<button class="btn red" onclick="invUndoPay(\''+esc(q.id)+'\')">Undo</button>'])):'<div style="color:var(--m)">No payments yet.</div>'}).catch(()=>{})}
 function impForm(){
@@ -206,3 +206,22 @@ function loadCP(c){
 
 // Cancel button on a new invoice: ask before throwing away items already typed in
 async function invCancelDraft(){if(S.invd.items.length&&!await askOk('Discard this invoice draft?'))return;invClear();go('invoices')}
+
+/* ---- Edit prices on an invoice (before its stock is received) ----
+   Selling price, Disc % and Net cost are linked: net cost = selling price × (1 − disc %).
+   Change the price or the discount and the net cost follows; type a net cost and the discount is worked out.
+   New products are created from these values when the stock is received. */
+function invPrices(i){const x=S.invs[i];S.idx=i;S.ipL=x.items.map(it=>({p:Number(it.unitPrice)||0,d:Number(it.discPct)||0,q:Number(it.quantity)||0}));
+ const nf2=v=>String(Math.round(v*100)/100),inp=(k,f,v,lbl)=>'<input type="number" min="0" step="any" inputmode="decimal" style="width:110px;text-align:right" aria-label="'+lbl+'" id="ip'+f+k+'" value="'+nf2(v)+'" oninput="ipEdit('+k+',\''+f+'\',this.value)">';
+ modal('<h3>Edit prices · '+esc(x.invoiceNo)+'</h3><p style="color:var(--m);font-size:13px;margin-top:0">Net cost = selling price − discount. Change any of the three; the others follow. <b>New</b> items are added to your stock list with this selling price and net cost when you receive the stock.</p><div class="tw"><table><thead><tr><th>Item</th><th class="r">Qty</th><th class="r">Selling price</th><th class="r">Disc %</th><th class="r">Net cost</th><th class="r">Amount</th></tr></thead><tbody>'+
+  x.items.map((it,k)=>{const L=S.ipL[k],nw=!findSku(it.code);return '<tr><td><b>'+esc(it.code)+'</b>'+(nw?' <span class="badge warn">New</span>':'')+'<div style="font-size:12px;color:var(--m)">'+esc(it.description)+'</div></td><td class="r">'+it.quantity+' '+esc(it.uom||'')+'</td><td class="r">'+inp(k,'p',L.p,'Selling price')+'</td><td class="r">'+inp(k,'d',L.d,'Discount percent')+'</td><td class="r">'+inp(k,'n',L.p*(1-L.d/100),'Net cost')+'</td><td class="r" id="ipa'+k+'">'+money(L.q*L.p*(1-L.d/100))+'</td></tr>'}).join('')+
+  '</tbody></table></div><div id="iptot" style="text-align:right;margin-top:10px"></div><div class="row" style="margin-top:12px"><button class="btn" onclick="ipSave(this)">Save prices</button><button class="btn alt" onclick="closeModal()">Cancel</button></div>',true);ipTot()}
+function ipEdit(k,f,v){const L=S.ipL[k],n=Number(v);if(v===''||!isFinite(n)||n<0)return;const r2=x=>Math.round(x*100)/100;
+ if(f==='p'){L.p=n;$('#ipn'+k).value=r2(L.p*(1-L.d/100))}
+ else if(f==='d'){L.d=Math.min(100,n);$('#ipn'+k).value=r2(L.p*(1-L.d/100))}
+ else{if(L.p>0){L.d=Math.min(100,Math.max(0,(1-n/L.p)*100));$('#ipd'+k).value=Math.round(L.d*100)/100}else{L.p=n;L.d=0;$('#ipp'+k).value=r2(n);$('#ipd'+k).value=0}}
+ $('#ipa'+k).textContent=money(L.q*L.p*(1-L.d/100));ipTot()}
+function ipTot(){const x=S.invs[S.idx],net=it=>Number(it.amount)*(1-(Number(it.discPct)||0)/100),was=x.items.reduce((a,it)=>a+net(it),0),now=S.ipL.reduce((a,L)=>a+L.q*L.p*(1-L.d/100),0),t=Number(x.total)+now-was;
+ $('#iptot').innerHTML='Invoice total: '+(Math.abs(now-was)>0.004?'<s style="color:var(--m)">'+money(x.total)+'</s> → ':'')+'<b>'+money(t)+'</b>'}
+function ipSave(b){run(b,async()=>{const x=S.invs[S.idx],lines=[];S.ipL.forEach((L,k)=>{const it=x.items[k];if(Math.abs(L.p-Number(it.unitPrice))>0.004||Math.abs(L.d-(Number(it.discPct)||0))>0.00005)lines.push({index:k,unitPrice:L.p,discPct:Math.round(L.d*10000)/10000})});
+ if(!lines.length){closeModal();return}await api('updateInvoiceLines',{id:x.id,lines});closeModal();await loadAll();await updInv();toast(lines.length+' line(s) updated','ok');vInv()})}

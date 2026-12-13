@@ -78,4 +78,18 @@ r = await call('mirrorApply', { robotKey: KEY, ops: [] }); check(r.success, 'the
 r = await call('exportAll', { token: T }); check(r.success, 'export still works for the move');
 r = await call('mirrorSetMode', { robotKey: KEY, on: false }); r = await call('getProducts', { token: T }); check(r.success, 'mirror mode off: normal again');
 console.log('mirror checks ok');
+// 5. edit invoice prices before receiving; new products are created from the edited values
+{ r = await call('saveSupplierInvoice', { token: T, invoiceNo: 'K-900', date: '2026-12-01', supplier: 'Kelani Cables', noNewProducts: true,
+    items: [{ code: '203-100', description: 'Wire', qty: 2, uom: 'Rolls', unitPrice: 1000, disc: 10, amount: 2000 }, { code: 'NEW-1', description: 'New cable', qty: 4, uom: 'Rolls', unitPrice: 500, disc: 0, amount: 2000 }] });
+  check(r.success, 'invoice saved: ' + r.error); const vid = r.data.id;
+  let v = (await call('getSupplierInvoices', { token: T })).data.find(x => x.id === vid); check(v.total === 3800, 'total 2000-200+2000 = 3800, got ' + v.total);
+  r = await call('updateInvoiceLines', { token: T, id: vid, lines: [{ index: 1, unitPrice: 600, discPct: 25 }] }); check(r.success, 'lines updated: ' + r.error);
+  v = (await call('getSupplierInvoices', { token: T })).data.find(x => x.id === vid);
+  check(v.items[1].netUnitCost === 450 && v.items[1].amount === 2400, 'new net cost 600 x 0.75 = 450, amount 2400: ' + JSON.stringify(v.items[1]));
+  check(v.total === 3600 && v.subtotal === 4400 && v.discount === 800, 'invoice totals follow (3600 / 4400 / 800): ' + [v.total, v.subtotal, v.discount]);
+  r = await call('updateInvoiceLines', { token: T, id: vid, lines: [{ index: 0, unitPrice: 1000, discPct: 120 }] }); check(!r.success, 'discount over 100% refused');
+  r = await call('receiveSupplierInvoice', { token: T, id: vid, receivedDate: '2026-12-02' }); check(r.success && r.data.created === 1, 'received: ' + JSON.stringify(r));
+  const np = db.rows.find(x => x.sheet === 'Products' && x.data.sku === 'NEW-1').data; check(Number(np.price) === 600 && Number(np.cost) === 450 && Number(np.stock) === 4, 'new product uses edited price 600 / cost 450: ' + JSON.stringify(np));
+  r = await call('updateInvoiceLines', { token: T, id: vid, lines: [{ index: 1, unitPrice: 700, discPct: 0 }] }); check(!r.success && /received/.test(r.error), 'no edits after receiving');
+  console.log('invoice price edit checks ok'); }
 console.log('ALL CHECKS PASSED');

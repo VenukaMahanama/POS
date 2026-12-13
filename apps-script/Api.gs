@@ -15,7 +15,7 @@ function actions_() { // built on first use, so the order of the .gs files does 
   getDashboardData: dashboard_, getReports: reports_,
   getPayments: getPayments_, rejectCheque: rejectCheque_, getDeletedSales: getDeletedSales_, getStockReport: getStockReport_, savePayment: savePayment_, markPayment: markPayment_,
   getOrders: getOrders_, saveOrder: saveOrder_, updateOrderStatus: updateOrderStatus_,
-  getSupplierInvoices: getSupplierInvoices_, saveSupplierInvoice: saveSupplierInvoice_, receiveSupplierInvoice: receiveSupplierInvoice_, setInvoiceDates: setInvoiceDates_, deleteSupplierInvoice: deleteSupplierInvoice_,
+  getSupplierInvoices: getSupplierInvoices_, saveSupplierInvoice: saveSupplierInvoice_, receiveSupplierInvoice: receiveSupplierInvoice_, setInvoiceDates: setInvoiceDates_, updateInvoiceLines: updateInvoiceLines_, deleteSupplierInvoice: deleteSupplierInvoice_,
   deleteSale: deleteSale_, updateSale: updateSale_, receiveCollection: receiveCollection_, getReceipts: getReceipts_, deleteReceipt: deleteReceipt_, addOldBill: addOldBill_, deletePayment: deletePayment_, getReturns: getReturns_, saveReturn: saveReturn_, markReturnsSent: markReturnsSent_, creditReturns: creditReturns_,
   authStatus: authStatus_, login: login_, setupAdmin: setupAdmin_, logout: logout_, changePassword: changePassword_, getUsers: getUsers_, saveUser: saveUser_,
   paySupplierInvoice: paySupplierInvoice_, getSupplierPayments: getSupplierPayments_, deleteSupplierPayment: deleteSupplierPayment_,

@@ -328,3 +328,4 @@ td{font-variant-numeric:tabular-nums}
 .bnav button,.bsgrid button{-webkit-tap-highlight-color:transparent}
 .bnav button:focus:not(:focus-visible){outline:none}
 .bnav button:hover,.bnav button:active{background:none}
+.mbox:has(#iptot){max-width:880px}

@@ -135,6 +135,37 @@ function setInvoiceDates_(p) {
     return { id: id, date: d, receivedDate: rd };
   } finally { lock.releaseLock(); }
 }
+// Admin: change the selling price, discount % and net cost of an invoice's lines before its stock is received.
+// Net cost = selling price × (1 − discount %); amount = qty × selling price. The invoice subtotal, trade discount and total
+// move by the same difference (VAT and rounding on the original total are kept). New products are created from these values on Receive.
+function updateInvoiceLines_(p) {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) throw UErr('The system is busy. Please try again.');
+  try {
+    const id = str_(p.id, 40, true, 'Invoice');
+    const inv = readAll_('SupplierInvoices').filter(function (x) { return x.id === id; })[0];
+    if (!inv) throw UErr('Invoice not found.');
+    if (inv.status === 'Received') throw UErr('This invoice\'s stock was already received, so its prices can no longer be changed.');
+    let items = [];
+    try { items = JSON.parse(inv.itemsJson || '[]'); } catch (e) { items = []; }
+    if (!Array.isArray(p.lines) || !p.lines.length) throw UErr('Nothing to change.');
+    const net = function (i) { return r2_(Number(i.amount) * (1 - (Number(i.discPct) || 0) / 100)); };
+    const oldSub = items.reduce(function (a, i) { return a + Number(i.amount); }, 0), oldNet = items.reduce(function (a, i) { return a + net(i); }, 0);
+    p.lines.forEach(function (l) {
+      const k = Number(l.index), it = items[k];
+      if (!it || !isFinite(k)) throw UErr('Unknown invoice line.');
+      const pr = num_(l.unitPrice, 'Selling price', 0), dp = num_(l.discPct || 0, 'Discount', 0, 100), q = Number(it.quantity) || 0;
+      it.unitPrice = r2_(pr); it.discPct = Math.round(dp * 10000) / 10000; it.amount = r2_(q * pr);
+      it.netUnitCost = q ? r2_(it.amount * (1 - it.discPct / 100) / q) : r2_(pr * (1 - it.discPct / 100));
+    });
+    const sub = r2_(items.reduce(function (a, i) { return a + Number(i.amount); }, 0)), nnet = r2_(items.reduce(function (a, i) { return a + net(i); }, 0));
+    const subtotal = r2_(Number(inv.subtotal) + (sub - oldSub)), total = r2_(Number(inv.total) + (nnet - oldNet)), discount = r2_(subtotal - total + (Number(inv.vatAmount) || 0));
+    const owed = r2_((Number(inv.paidAmount) || 0) + (Number(inv.returnCredit) || 0));
+    if (total < owed - 0.005) throw UErr('The new total (' + total + ') would be less than what is already paid or credited (' + owed + ').');
+    setRow_('SupplierInvoices', inv._row, Object.assign({}, inv, { itemsJson: JSON.stringify(items), subtotal: subtotal, discount: Math.max(0, discount), total: total, updatedAt: now_() }));
+    return { id: id, subtotal: subtotal, discount: Math.max(0, discount), total: total };
+  } finally { lock.releaseLock(); }
+}
 // Deleting an invoice never deletes products. If its stock was already received, that quantity is taken back out of stock.
 function deleteSupplierInvoice_(p) {
   const lock = LockService.getScriptLock();
