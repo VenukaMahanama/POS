@@ -329,3 +329,70 @@ td{font-variant-numeric:tabular-nums}
 .bnav button:focus:not(:focus-visible){outline:none}
 .bnav button:hover,.bnav button:active{background:none}
 .mbox:has(#iptot){max-width:880px}
+
+/* ================= Apple-style feel (apple.js) ================= */
+/* press feedback: instant on press, independent of other effects (uses `scale`, not transform) */
+.btn,.chip,.prod,.bnav button,.bsgrid button,.kpi{transition:scale .12s ease-out}
+.btn:active:not(:disabled),.chip:active,.bnav button:active,.bsgrid button:active{scale:.96}
+.prod:active,.kpi:active{scale:.97}
+
+/* sheets */
+.ap-sheet{transition:background-color .25s ease;background:rgb(15 23 42 / calc(.45 * var(--dim,1)))}
+html[data-theme=dark] .ap-sheet{background:rgb(0 0 0 / calc(.62 * var(--dim,1)))}
+.ap-sheet .mbox{transition:transform .34s cubic-bezier(.2,.9,.25,1),opacity .2s ease;box-shadow:0 24px 70px #0f172a40}
+.ap-sheet.enter{background:transparent}
+.ap-sheet.enter .mbox{opacity:0;transform:scale(.88)}
+.ap-sheet.leave{background:transparent;transition:background-color .22s ease}
+.ap-sheet.leave .mbox{opacity:0;transform:scale(.94);transition:transform .22s ease-in,opacity .18s ease-in}
+.ap-sheet .grab{display:none}
+@media(max-width:899px){
+ .ap-sheet{align-items:flex-end}
+ .ap-sheet .mbox{border-radius:22px 22px 0 0;padding-top:10px;touch-action:pan-y}
+ .ap-sheet .grab{display:block;width:40px;height:5px;border-radius:99px;background:var(--b2);margin:0 auto 12px;cursor:grab}
+ .ap-sheet.enter .mbox{opacity:1;transform:translateY(100%)}
+ .ap-sheet.leave .mbox{opacity:1;transform:translateY(105%);transition:transform .26s cubic-bezier(.4,0,1,1)}
+}
+
+/* island toasts */
+#toast{top:12px;align-items:center}
+.t.island{display:flex;align-items:center;gap:10px;background:#111;color:#fff;border-radius:999px;padding:10px 18px 10px 10px;font-weight:600;font-size:14px;box-shadow:0 12px 34px #0006;animation:isl .42s cubic-bezier(.2,.9,.25,1.15) both;transform-origin:top center}
+.t.island .tic{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:#ffffff1f;flex:none}
+.t.island .tic .ui-ic{width:16px;height:16px;margin:0}
+.t.island.ok .tic{background:#30d158;color:#fff}.t.island.err .tic{background:#ff453a;color:#fff}
+.t.island.ok,.t.island.err{background:#111}
+.t.island.out{animation:islOut .26s ease-in both}
+@keyframes isl{from{opacity:0;transform:translateY(-18px) scale(.6,.4)}}
+@keyframes islOut{to{opacity:0;transform:translateY(-14px) scale(.85,.6)}}
+
+/* large titles: big at the top, shrinks into the bar as you scroll */
+@media(min-width:900px){#pt{transform-origin:0 60%;transform:scale(calc(1.32 - .32 * var(--tk,0)));transition:transform .08s linear;letter-spacing:-.02em}}
+.top{transition:padding .2s}
+
+/* segmented controls */
+.seg{position:relative;display:inline-flex!important;flex-wrap:nowrap;gap:2px!important;padding:3px!important;background:var(--soft);border-radius:12px;overflow-x:auto;scrollbar-width:none;max-width:100%}
+.seg::-webkit-scrollbar{display:none}
+.seg .segth{position:absolute;left:0;top:0;border-radius:9px;background:var(--card);box-shadow:0 1px 2px #0f172a24,0 3px 8px #0f172a14;pointer-events:none;opacity:0;z-index:0}
+html[data-theme=dark] .seg .segth{background:#5a5d64}
+.seg>.chip,.seg>.btn{position:relative;z-index:1;background:transparent!important;border:0!important;color:var(--t2)!important;box-shadow:none!important;height:34px;min-height:34px;border-radius:9px;padding:0 14px;flex:none;font-weight:600}
+.seg>.chip.on,.seg>.btn:not(.alt){color:var(--t)!important}
+.segc{margin-bottom:12px}
+
+/* iOS switches for on/off settings */
+input[type=checkbox]:not(.nosw){-webkit-appearance:none;appearance:none;width:44px;height:26px;flex:none;border-radius:99px;background:var(--b2);position:relative;cursor:pointer;vertical-align:middle;margin:0 10px 0 0;transition:background-color .2s ease;border:0}
+input[type=checkbox]:not(.nosw)::after{content:"";position:absolute;top:2px;left:2px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 2px 4px #0003;transition:transform .28s cubic-bezier(.2,.9,.25,1.2),width .15s}
+input[type=checkbox]:not(.nosw):active::after{width:27px}
+input[type=checkbox]:not(.nosw):checked{background:#34c759}
+input[type=checkbox]:not(.nosw):checked::after{transform:translateX(18px)}
+input[type=checkbox]:not(.nosw):checked:active::after{transform:translateX(13px)}
+input[type=checkbox]:not(.nosw):focus-visible{outline:2px solid var(--p);outline-offset:2px}
+.ci input[type=checkbox]:not(.nosw){width:34px;height:20px;margin-right:6px}.ci input[type=checkbox]:not(.nosw)::after{width:16px;height:16px}.ci input[type=checkbox]:not(.nosw):checked::after{transform:translateX(14px)}
+
+/* swipe to remove a cart line */
+.ci{position:relative;touch-action:pan-y;background:var(--card)}
+.ci::after{content:"Remove";position:absolute;top:0;bottom:0;left:100%;width:100vw;display:flex;align-items:center;padding-left:20px;background:#ff3b30;color:#fff;font-weight:700;pointer-events:none}
+:has(>.ci){overflow-x:hidden}
+.ci.gone{opacity:.4}
+
+@media(prefers-reduced-motion:reduce){.t.island,.t.island.out{animation:none}#pt{transform:none}.ap-sheet .mbox{transition:opacity .15s}}
+@media(prefers-reduced-transparency:reduce){.bnav,.top{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:var(--card)!important}}
+button,a,.prod,.chip{-webkit-tap-highlight-color:transparent}

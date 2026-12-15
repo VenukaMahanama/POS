@@ -14,7 +14,7 @@ async function pdfText(file){
   tc.items.forEach(it=>{if(!it.str||!it.str.trim())return;const y=it.transform[5],x=it.transform[4];let r=rows.find(q=>Math.abs(q.y-y)<3);if(!r){r={y:y,c:[]};rows.push(r)}r.c.push({x:x,s:it.str})});
   rows.sort((a,b)=>b.y-a.y);pages.push(rows.map(r=>r.c.sort((a,b)=>a.x-b.x).map(c=>c.s).join('   ')).join('\n'))}
  return pages.join('\f')}
-function invTabs(){return '<div class="row" style="margin-bottom:10px"><button class="btn'+(S.invTab==='ret'?' alt':'')+'" onclick="S.invTab=\'inv\';vInv()">Invoices</button><button class="btn'+(S.invTab==='ret'?'':' alt')+'" onclick="S.invTab=\'ret\';vInv()">Returns</button></div>'}
+function invTabs(){return '<div class="segc"><button class="btn'+(S.invTab==='ret'?' alt':'')+'" onclick="S.invTab=\'inv\';vInv()">Invoices</button><button class="btn'+(S.invTab==='ret'?'':' alt')+'" onclick="S.invTab=\'ret\';vInv()">Returns</button></div>'}
 function vInv(){S.invTab=S.invTab||'inv';$('#app').innerHTML=invTabs()+'<div id="ib"></div>';return S.invTab==='ret'?vRet():vInvList()}
 const tmin=t=>{const m=/(\d{1,2}):(\d{2}) ([AP])M/.exec(t||'');return m?((+m[1]%12)+(m[3]==='P'?12:0))*60+ +m[2]:0};
 function invFiltered(){const f=S.invF,k=norm(f.q);
