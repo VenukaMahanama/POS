@@ -92,4 +92,23 @@ console.log('mirror checks ok');
   const np = db.rows.find(x => x.sheet === 'Products' && x.data.sku === 'NEW-1').data; check(Number(np.price) === 600 && Number(np.cost) === 450 && Number(np.stock) === 4, 'new product uses edited price 600 / cost 450: ' + JSON.stringify(np));
   r = await call('updateInvoiceLines', { token: T, id: vid, lines: [{ index: 1, unitPrice: 700, discPct: 0 }] }); check(!r.success && /received/.test(r.error), 'no edits after receiving');
   console.log('invoice price edit checks ok'); }
+// 6. quotations: totals, numbering, editing, statuses, no stock change
+{ const P = db.rows.filter(x => x.sheet === 'Products').map(x => x.data), p0 = P[0], stock0 = Number(p0.stock);
+  r = await call('saveQuote', { token: T, customerName: 'Lanka Electricals', phone: '0771234567', date: '2026-12-28', validUntil: '2027-01-04',
+    items: [{ productId: p0.id, qty: 10, price: 1000, discPct: 10, asked: 'wire 10' }, { name: 'Special cable (order)', qty: 2, price: 500 }], billDiscount: 100 });
+  check(r.success, 'quote saved: ' + r.error); const q = r.data;
+  check(q.quoteNo === 'Q-2612-001', 'first number Q-2612-001: ' + q.quoteNo);
+  check(q.subtotal === 11000 && q.discount === 1100 && q.total === 9900, 'totals 11000 - (1000+100) = 9900: ' + [q.subtotal, q.discount, q.total]);
+  check(q.items[0].amount === 9000 && q.items[0].name === p0.name && q.items[1].productId === '', 'lines: ' + JSON.stringify(q.items));
+  r = await call('saveQuote', { token: T, customerName: 'B', date: '2026-12-29', items: [{ name: 'X', qty: 1, price: 1 }] }); check(r.data.quoteNo === 'Q-2612-002', 'second number: ' + r.data.quoteNo);
+  r = await call('saveQuote', { token: T, id: q.id, customerName: 'Lanka Electricals', date: '2026-12-28', items: [{ productId: p0.id, qty: 5, price: 1000 }] });
+  check(r.success && r.data.quoteNo === q.quoteNo && r.data.total === 5000, 'edit keeps number: ' + JSON.stringify(r.error || r.data.total));
+  r = await call('saveQuote', { token: T, customerName: 'C', date: '2026-12-28', validUntil: '2026-12-01', items: [{ name: 'X', qty: 1, price: 1 }] }); check(!r.success, 'valid-until before date refused');
+  r = await call('saveQuote', { token: T, customerName: 'C', items: [] }); check(!r.success, 'empty refused');
+  r = await call('setQuoteStatus', { token: T, id: q.id, status: 'Billed', saleId: 'S1' }); check(r.success, 'billed');
+  r = await call('saveQuote', { token: T, id: q.id, customerName: 'x', items: [{ name: 'X', qty: 1, price: 1 }] }); check(!r.success, 'billed quote locked');
+  const list = (await call('getQuotes', { token: T })).data; check(list.length === 2 && list[1].status === 'Billed' && list[1].saleId === 'S1', 'list: ' + list.map(x => x.status));
+  check(Number(db.rows.find(x => x.sheet === 'Products' && x.data.id === p0.id).data.stock) === stock0, 'stock unchanged by quotes');
+  r = await call('deleteQuote', { token: T, id: list[0].id }); check(r.success && (await call('getQuotes', { token: T })).data.length === 1, 'deleted');
+  console.log('quotation checks ok'); }
 console.log('ALL CHECKS PASSED');

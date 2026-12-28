@@ -27,6 +27,7 @@ function actions_() { // built on first use, so the order of the .gs files does 
   backupNow: backupNow_, getBackupInfo: getBackupInfo_, setBackupTrigger: setBackupTrigger_,
   getArchiveInfo: getArchiveInfo_, archiveOldSales: archiveOldSales_,
   getPublicCatalog: getPublicCatalog_, publicOrder: publicOrder_, getWebOrders: getWebOrders_, setWebOrderStatus: setWebOrderStatus_,
+  getQuotes: getQuotes_, saveQuote: saveQuote_, setQuoteStatus: setQuoteStatus_, deleteQuote: deleteQuote_,
   mirrorApply: mirrorApply_, mirrorReplace: mirrorReplace_, mirrorBackup: mirrorBackup_, mirrorBackupInfo: mirrorBackupInfo_, mirrorBackupTrigger: mirrorBackupTrigger_, mirrorSetMode: mirrorSetMode_
   };
   return ACTIONS_;

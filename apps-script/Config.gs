@@ -32,10 +32,12 @@ const SCHEMAS = {
   Shifts: ['id', 'date', 'username', 'openingFloat', 'openedAt'],
   PriceChanges: ['id', 'date', 'productId', 'sku', 'productName', 'field', 'oldValue', 'newValue', 'source', 'changedBy', 'createdAt'],
   // Orders customers send from the public site (see WebOrders.gs)
-  WebOrders: ['id', 'orderNo', 'createdAt', 'name', 'shop', 'phone', 'address', 'note', 'itemsJson', 'total', 'status', 'handledBy', 'updatedAt']
+  WebOrders: ['id', 'orderNo', 'createdAt', 'name', 'shop', 'phone', 'address', 'note', 'itemsJson', 'total', 'status', 'handledBy', 'updatedAt'],
+  // Quotations for customers (see Quotes.gs)
+  Quotations: ['id', 'quoteNo', 'date', 'validUntil', 'customerId', 'customerName', 'phone', 'note', 'itemsJson', 'subtotal', 'lineDiscount', 'billDiscount', 'discount', 'total', 'status', 'createdBy', 'saleId', 'createdAt', 'updatedAt']
 };
 // Columns stored as plain text so phone numbers, SKUs and dates are never reformatted by Sheets.
-const TEXT_COLS = ['id', 'key', 'value', 'sku', 'barcode', 'phone', 'date', 'invoiceId', 'saleId', 'productId', 'customerId', 'categoryId', 'createdAt', 'updatedAt', 'paidDate', 'receivedDate', 'chequeNo', 'orderNo', 'invoiceNo', 'sentDate', 'creditedDate', 'billDate', 'rejectedDate', 'deletedDate', 'deletedAt', 'paymentId', 'salt', 'hash', 'username', 'orderId', 'clientRef'];
+const TEXT_COLS = ['id', 'key', 'value', 'sku', 'barcode', 'phone', 'date', 'invoiceId', 'saleId', 'productId', 'customerId', 'categoryId', 'createdAt', 'updatedAt', 'paidDate', 'receivedDate', 'chequeNo', 'orderNo', 'invoiceNo', 'sentDate', 'creditedDate', 'billDate', 'rejectedDate', 'deletedDate', 'deletedAt', 'paymentId', 'salt', 'hash', 'username', 'orderId', 'clientRef', 'quoteNo', 'validUntil'];
 const BOOL_KEYS = ['taxEnabled', 'receiptShowAddress', 'receiptShowPhone', 'receiptShowEmail', 'receiptShowLogo'];
 const PAY = ['Cash', 'Card', 'Cheque', 'Credit', 'Bank Transfer', 'Other'];
 const PAY_TYPES = ['Cheque', 'Credit'];

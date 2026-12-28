@@ -33,7 +33,7 @@ function calc(){
 function nodTog(id,on){const i=S.cart.find(x=>x.id===id);if(i){i.nod=!on;updTotals()}}
 function nodAll(none){S.cart.forEach(i=>{i.nod=!!none});drawCart()}
 /* Clear = back to a fresh sale (items, returns, customer, discount, payment, sale date). Close hides the cart; a round "🛒 Cart" button brings it back. */
-function cartReset(){S.saleRef=null;S.cashGiven='';S.cart=[];S.cartRet=[];S.cust='';S.custName='';S.cprices={};S.dv='';S.dt='percent';S.autoDv=false;S.pay='Cash';S.payDate='';S.chqs=[];S.saleDate='';drawCart();if($('#pg'))drawGrid()}
+function cartReset(){S.fromQuote=null;S.saleRef=null;S.cashGiven='';S.cart=[];S.cartRet=[];S.cust='';S.custName='';S.cprices={};S.dv='';S.dt='percent';S.autoDv=false;S.pay='Cash';S.payDate='';S.chqs=[];S.saleDate='';drawCart();if($('#pg'))drawGrid()}
 const wideScr=()=>window.matchMedia('(min-width:900px)').matches;
 function cartApply(){const p=$('#pos'),b=$('#cb');if(!p)return;const h=!!S.cartHide&&wideScr();p.classList.toggle('nocart',h);if(b)b.classList.toggle('show',h)}
 function cartClose(){if(wideScr()){S.cartHide=true;cartApply()}else{const c=$('#cp');if(c)c.classList.remove('open')}}
@@ -98,7 +98,7 @@ function checkout(btn){run(btn,async()=>{
  try{sale=await api('createSale',payload)}catch(e){if(!S.offline)throw e;sale=offSale(payload,{calc:c0,cu,cr,pay,pd,chqs});off=true} /* no internet: kept on this device and sent later (offline.js) */
  let pe='';
  if(cr&&!off){try{await api('savePayment',{type:pay,invoiceId:sale.invoiceId,saleId:sale.id||'',customerId:S.cust,customerName:cu?cu.name:S.custName,amount:sale.total,date:pay==='Cheque'?chqs[0].date:pd,cheques:pay==='Cheque'?(chqs.length===1?[Object.assign({},chqs[0],{amount:sale.total})]:chqs):undefined});updDue()}catch(e){pe=e.message}}
-S.saleRef=null;S.cashGiven='';S.saleDate='';S.pcache=null;S.ccache=null;S.cprices={};S.autoDv=false;S.cartRet=[];S.cart=[];S.dv='';S.dt='percent';S.cust='';S.custName='';S.payDate='';S.chqs=[];S.pay='Cash';await refreshProducts();toast(off?'No internet: sale '+sale.invoiceId+' saved on this device. It is sent when the internet is back.':'Sale '+sale.invoiceId+' completed','ok');
+if(S.fromQuote&&!off){api('setQuoteStatus',{id:S.fromQuote,status:'Billed',saleId:sale.invoiceId||sale.id||''}).catch(()=>{})}S.fromQuote=null;S.saleRef=null;S.cashGiven='';S.saleDate='';S.pcache=null;S.ccache=null;S.cprices={};S.autoDv=false;S.cartRet=[];S.cart=[];S.dv='';S.dt='percent';S.cust='';S.custName='';S.payDate='';S.chqs=[];S.pay='Cash';await refreshProducts();toast(off?'No internet: sale '+sale.invoiceId+' saved on this device. It is sent when the internet is back.':'Sale '+sale.invoiceId+' completed','ok');
  if(sale.refund>0)toast('Give the customer '+money(sale.refund)+' back in cash','ok');
  if(pe)toast('Sale saved, but the '+pay.toLowerCase()+' record failed: '+pe,'err');
  if(cgv>0){sale.cashGiven=cgv;sale.change=Math.round((cgv-sale.total)*100)/100;toast('Change to give: '+money(sale.change),'ok')}

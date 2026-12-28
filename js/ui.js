@@ -91,7 +91,7 @@ function tidyLists(root) {
 }
 function stickHeads() {
   const wide = matchMedia('(min-width:900px)').matches;
-  document.querySelectorAll('#app .tw').forEach(w => { const t = w.querySelector('table'); if (!t) return; w.classList.toggle('stick', wide && !w.closest('.cartpane,.modal') && t.offsetWidth <= w.clientWidth + 40); });
+  document.querySelectorAll('#app .tw').forEach(w => { const t = w.querySelector('table'); if (!t) return; w.classList.toggle('stick', wide && !w.closest('.cartpane,.modal') && t.offsetWidth <= w.clientWidth + 4); });
 }
 let tidyQ = 0;
 new MutationObserver(ms => { ms.forEach(m => m.addedNodes.forEach(n => n.nodeType === 1 && tidyLists(n))); if (!tidyQ) tidyQ = requestAnimationFrame(() => { tidyQ = 0; stickHeads(); }); })
