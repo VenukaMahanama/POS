@@ -9,7 +9,7 @@ function actions_() { // built on first use, so the order of the .gs files does 
   getBoot: getBoot_, getSettings: getSettings_, saveSettings: saveSettings_,
   getProducts: getProducts_, saveProduct: saveProduct_, updateProduct: updateProduct_, deleteProduct: deleteProduct_,
   getCategories: getCategories_, saveCategory: saveCategory_,
-  getCustomers: getCustomers_, saveCustomer: saveCustomer_,
+  getCustomers: getCustomers_, saveCustomer: saveCustomer_, deleteCustomer: deleteCustomer_,
   getSales: getSales_, createSale: createSale_,
   getExpenses: getExpenses_, saveExpense: saveExpense_, updateExpense: updateExpense_, deleteExpense: deleteExpense_,
   getDashboardData: dashboard_, getReports: reports_,

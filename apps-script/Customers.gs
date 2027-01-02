@@ -21,6 +21,28 @@ function saveCustomer_(p) {
   return n;
 }
 
+// Admin: delete a customer. Refused while they still owe anything (unpaid or rejected cheques / credit),
+// so no debt is lost. Their past bills, receipts and returns stay, under the name written on them.
+function deleteCustomer_(p) {
+  const id = str_(p.id, 40, true, 'Customer');
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) throw UErr('The system is busy. Please try again.');
+  try {
+    const c = readAll_('Customers').filter(function (x) { return x.id === id; })[0];
+    if (!c) throw UErr('Customer not found.');
+    const owed = readAll_('Payments').filter(function (x) { return x.customerId === id && x.status !== 'Paid' && r2_((Number(x.amount) || 0) - (Number(x.paidAmount) || 0)) > 0; });
+    if (owed.length) {
+      const t = r2_(owed.reduce(function (a, x) { return a + (Number(x.amount) || 0) - (Number(x.paidAmount) || 0); }, 0));
+      throw UErr(c.name + ' still owes Rs ' + t.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' (' + owed.length + ' cheque/credit). Collect or clear it first, then delete.');
+    }
+    // special prices belong to this customer only: remove them (bottom row first so row numbers stay right)
+    readAll_('CustomerPrices').filter(function (x) { return x.customerId === id; }).sort(function (a, b) { return b._row - a._row; })
+      .forEach(function (x) { sh_('CustomerPrices').deleteRow(x._row); });
+    sh_('Customers').deleteRow(c._row);
+    return { id: id, name: c.name };
+  } finally { lock.releaseLock(); }
+}
+
 /* ---------- purchases per customer ---------- */
 function getCustomerSales_(p) {
   const from = str_(p.from, 10), to = str_(p.to, 10), out = {};

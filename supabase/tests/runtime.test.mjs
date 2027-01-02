@@ -111,4 +111,16 @@ console.log('mirror checks ok');
   check(Number(db.rows.find(x => x.sheet === 'Products' && x.data.id === p0.id).data.stock) === stock0, 'stock unchanged by quotes');
   r = await call('deleteQuote', { token: T, id: list[0].id }); check(r.success && (await call('getQuotes', { token: T })).data.length === 1, 'deleted');
   console.log('quotation checks ok'); }
+// 7. delete a customer (admin): refused while they owe money; special prices go with them
+{ r = await call('saveCustomer', { token: T, name: 'Delete Me Stores', phone: '0711111111' }); check(r.success, 'customer: ' + r.error); const cu = r.data;
+  const P0 = db.rows.find(x => x.sheet === 'Products').data;
+  r = await call('saveCustomerPrice', { token: T, customerId: cu.id, productId: P0.id, price: 10 }); check(r.success, 'special price: ' + r.error);
+  db.rows.push({ sheet: 'Payments', key: 'PAYX', seq: ++db.seq, data: { id: 'PAYX', type: 'Credit', customerId: cu.id, customerName: cu.name, amount: 5000, paidAmount: 1000, status: 'Outstanding', date: '2027-01-10' } });
+  r = await call('deleteCustomer', { token: T, id: cu.id }); check(!r.success && /owes Rs 4,000\.00/.test(r.error), 'refused while owing: ' + r.error);
+  db.rows.find(x => x.key === 'PAYX').data.status = 'Paid';
+  r = await call('deleteCustomer', { token: T, id: cu.id }); check(r.success, 'deleted: ' + r.error);
+  check(!db.rows.some(x => x.sheet === 'Customers' && x.data.id === cu.id), 'customer row gone');
+  check(!db.rows.some(x => x.sheet === 'CustomerPrices' && x.data.customerId === cu.id), 'special prices gone');
+  r = await call('deleteCustomer', { token: T, id: cu.id }); check(!r.success, 'second delete: not found');
+  console.log('delete customer checks ok'); }
 console.log('ALL CHECKS PASSED');
